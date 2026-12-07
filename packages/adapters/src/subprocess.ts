@@ -2,7 +2,7 @@ import { spawn } from "node:child_process";
 import type { Puzzle } from "ricochet-robots-core";
 import { parseSolution } from "./solution.js";
 import type { Capabilities } from "./capabilities.js";
-import type { SolveOptions, SolveResult, Solver } from "./types";
+import type { SolveOptions, SolveResult, Solver } from "./types.js";
 
 export interface AdapterManifest {
   name: string;

@@ -1,7 +1,7 @@
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { arch, cpus, platform } from "node:os";
 import { dirname, relative, resolve } from "node:path";
-import type { Capabilities } from "../solvers/capabilities";
+import type { Capabilities } from "ricochet-robots-adapters";
 import type { RunOptions, RunRecord } from "./run";
 
 export const SCHEMA_VERSION = 1;

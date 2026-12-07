@@ -2,9 +2,9 @@
 import { readJsonFile } from "./model/load";
 import { parsePuzzle } from "ricochet-robots-core";
 import { replay } from "ricochet-robots-core";
-import { parseSolution } from "./model/solution";
+import { parseSolution } from "ricochet-robots-adapters";
 import { failing, judge } from "./runner/run";
-import { incompatibility } from "./solvers/capabilities";
+import { incompatibility } from "ricochet-robots-adapters";
 import { loadSolvers } from "./solvers/registry";
 import { harvest } from "./cli_harvest";
 import { report } from "./cli_report";

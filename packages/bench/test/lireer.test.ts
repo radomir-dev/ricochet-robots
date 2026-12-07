@@ -1,10 +1,11 @@
+import { ENGINES_DIR } from "ricochet-robots-adapters";
 import { describe, expect, it } from "vitest";
 import { loadPuzzles } from "../src/model/load";
 import { replay } from "ricochet-robots-core";
 import { loadSolvers } from "../src/solvers/registry";
 
 async function lireer() {
-  const solver = (await loadSolvers("adapters")).get("lireer");
+  const solver = (await loadSolvers(ENGINES_DIR)).get("lireer");
   if (!solver) throw new Error("lireer adapter is missing");
   return solver.solver;
 }

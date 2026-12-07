@@ -9,7 +9,7 @@ import type { Solver } from "./types.js";
 /** The folder holding one directory per external engine, each with a manifest.json. */
 export const ENGINES_DIR = fileURLToPath(new URL("../engines", import.meta.url));
 
-export interface ManifestEntry {
+interface BaseEntry {
   name: string;
   version: string;
   capabilities: Capabilities;
@@ -18,10 +18,16 @@ export interface ManifestEntry {
   path: string;
 }
 
+/** A manifest either names a command to run out of process, or a module the caller loads itself. */
+export type ManifestEntry =
+  | (BaseEntry & { kind: "process"; command: string[] })
+  | (BaseEntry & { kind: "module"; module: string });
+
 /** Every engine folder under `dir` that carries a manifest, as a solver ready to run. */
 export async function loadEngines(dir: string = ENGINES_DIR): Promise<Map<string, Solver>> {
   const solvers = new Map<string, Solver>();
   for (const entry of await readManifests(dir)) {
+    if (entry.kind !== "process") continue;
     if (solvers.has(entry.name)) throw new Error(`${entry.path}: name "${entry.name}" is already taken`);
     solvers.set(entry.name, new SubprocessSolver({
       name: entry.name,
@@ -62,24 +68,30 @@ export async function readManifests(dir: string): Promise<ManifestEntry[]> {
   return manifests;
 }
 
-function asManifest(raw: unknown, dir: string, path: string): ManifestEntry & { command: string[] } {
+function asManifest(raw: unknown, dir: string, path: string): ManifestEntry {
   if (raw === null || typeof raw !== "object") throw new Error(`${path}: expected an object`);
   const manifest = raw as Record<string, unknown>;
   const { name, version, command, module } = manifest;
 
   if (typeof name !== "string" || name.length === 0) throw new Error(`${path}: name must be a non-empty string`);
   if (version !== undefined && typeof version !== "string") throw new Error(`${path}: version must be a string`);
-  if (typeof module === "string") throw new Error(`${path}: in-process modules are run by the benchmark, not here`);
-  if (!Array.isArray(command) || command.length === 0 || !command.every((part) => typeof part === "string")) {
-    throw new Error(`${path}: command must be a non-empty array of strings`);
-  }
-
-  return {
+  const base = {
     name,
     version: (version as string | undefined) ?? "0.0.0",
     capabilities: asCapabilities(manifest.capabilities, `${path}: capabilities`),
     dir,
     path,
-    command,
   };
+
+  if ((command === undefined) === (module === undefined)) {
+    throw new Error(`${path}: needs exactly one of command (a subprocess) or module (an in-process solver)`);
+  }
+  if (module !== undefined) {
+    if (typeof module !== "string" || module.length === 0) throw new Error(`${path}: module must be a non-empty path`);
+    return { ...base, kind: "module", module };
+  }
+  if (!Array.isArray(command) || command.length === 0 || !command.every((part) => typeof part === "string")) {
+    throw new Error(`${path}: command must be a non-empty array of strings`);
+  }
+  return { ...base, kind: "process", command };
 }

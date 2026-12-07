@@ -1,7 +1,7 @@
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { loadSolvers } from "../src/solvers/registry";
-import { SubprocessSolver } from "../src/solvers/subprocess";
+import { SubprocessSolver } from "ricochet-robots-adapters";
 import { board } from "./helpers";
 
 const adapters = "test/fixtures/adapters";

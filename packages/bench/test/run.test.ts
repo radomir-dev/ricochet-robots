@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { benchmark } from "../src/runner/run";
-import type { Solver } from "../src/solvers/types";
+import type { Solver } from "ricochet-robots-adapters";
 import { board } from "./helpers";
 
 const four = board({

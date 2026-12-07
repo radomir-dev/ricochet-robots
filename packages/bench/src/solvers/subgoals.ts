@@ -1,7 +1,7 @@
 import { ROBOT_COLORS, type Cell, type Direction, type Move, type Puzzle, type RobotColor, type Robots } from "ricochet-robots-core";
 import { analyse, type PuzzleGraph, type Transition } from "../model/components";
 import { isSolved, slide } from "ricochet-robots-core";
-import type { SolveOptions, SolveResult, Solver } from "./types";
+import type { SolveOptions, SolveResult, Solver } from "ricochet-robots-adapters";
 
 const DIRECTIONS: Direction[] = ["N", "E", "S", "W"];
 const DEFAULT_MAX_STATES = 200_000;
