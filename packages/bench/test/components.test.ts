@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { analyse, type PuzzleGraph } from "../src/model/components";
 import { loadPuzzles } from "../src/model/load";
-import { slide } from "../src/model/rules";
+import { slide } from "ricochet-robots-core";
 import { board } from "./helpers";
 
 const cell = (x: number, y: number) => ({ x, y });

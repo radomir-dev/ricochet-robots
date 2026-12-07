@@ -1,4 +1,4 @@
-import { ROBOT_COLORS, type RobotColor } from "../model/puzzle";
+import { ROBOT_COLORS, type RobotColor } from "ricochet-robots-core";
 import type { Capabilities, RobotCounts } from "./capabilities";
 
 /** Reads the `capabilities` block of a manifest, rejecting anything the harness cannot act on. */

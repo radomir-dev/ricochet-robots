@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import { readJsonFile } from "./model/load";
-import { parsePuzzle } from "./model/puzzle";
-import { replay } from "./model/referee";
+import { parsePuzzle } from "ricochet-robots-core";
+import { replay } from "ricochet-robots-core";
 import { parseSolution } from "./model/solution";
 import { failing, judge } from "./runner/run";
 import { incompatibility } from "./solvers/capabilities";

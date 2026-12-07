@@ -1,5 +1,5 @@
-import { ROBOT_COLORS, type Move, type Puzzle, type Robots } from "../puzzle.js";
-import { isSolved, legalMoves, slide } from "../rules.js";
+import { ROBOT_COLORS, type Move, type Puzzle, type Robots } from "ricochet-robots-core";
+import { isSolved, legalMoves, slide } from "ricochet-robots-core";
 import type { SolveOptions, SolveResult, Solver, SolverCredit } from "../solver.js";
 
 const DEFAULT_MAX_STATES = 200_000;

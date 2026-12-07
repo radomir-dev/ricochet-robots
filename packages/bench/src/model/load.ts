@@ -1,6 +1,6 @@
 import { readFile, readdir } from "node:fs/promises";
 import { join } from "node:path";
-import { parsePuzzle, type Puzzle } from "./puzzle";
+import { parsePuzzle, type Puzzle } from "ricochet-robots-core";
 
 export async function readJsonFile(path: string): Promise<unknown> {
   try {

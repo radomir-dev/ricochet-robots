@@ -1,5 +1,5 @@
-import { ROBOT_COLORS, type Cell, type Move, type Puzzle, type RobotColor, type Robots } from "../puzzle.js";
-import { isSolved, legalMoves, slide, trajectory } from "../rules.js";
+import { ROBOT_COLORS, type Cell, type Move, type Puzzle, type RobotColor, type Robots } from "ricochet-robots-core";
+import { isSolved, legalMoves, slide, trajectory } from "ricochet-robots-core";
 import type { SolveOptions, SolveResult, Solver, SolverCredit } from "../solver.js";
 
 const DIRECTIONS = ["N", "E", "S", "W"] as const;

@@ -1,5 +1,5 @@
 import { spawn } from "node:child_process";
-import type { Puzzle } from "../model/puzzle";
+import type { Puzzle } from "ricochet-robots-core";
 import { parseSolution } from "../model/solution";
 import type { Capabilities } from "./capabilities";
 import type { SolveOptions, SolveResult, Solver } from "./types";

@@ -1,8 +1,8 @@
 import { CATALOGUE, credits as listCredits, entryNamed } from "./catalogue.js";
 import type { SolveRequest, SolveResponse } from "./protocol.js";
-import type { Puzzle } from "./puzzle.js";
-import { parsePuzzle } from "./puzzle.js";
-import { replay, type Verdict } from "./referee.js";
+import type { Puzzle } from "ricochet-robots-core";
+import { parsePuzzle } from "ricochet-robots-core";
+import { replay, type Verdict } from "ricochet-robots-core";
 import type { SolveOptions, SolveResult } from "./solver.js";
 
 /** An answer that has already been replayed against the board by this package. */
@@ -74,9 +74,30 @@ function answer(board: Puzzle, result: SolveResult, skipped: Answer["skipped"]):
 }
 
 export { credits, type CatalogueEntry } from "./catalogue.js";
-export { parsePuzzle, sameCell, ROBOT_COLORS, DIRECTIONS, type Cell, type Direction, type Mirror, type Move, type Puzzle, type RobotColor, type Robots, type Target } from "./puzzle.js";
-export { hasWall, isSolved, legalMoves, mirrorAt, robotAt, slide, step, trajectory } from "./rules.js";
-export { replay, type Verdict } from "./referee.js";
+export {
+  DIRECTIONS,
+  ROBOT_COLORS,
+  hasWall,
+  isSolved,
+  legalMoves,
+  mirrorAt,
+  parsePuzzle,
+  replay,
+  robotAt,
+  sameCell,
+  slide,
+  step,
+  trajectory,
+  type Cell,
+  type Direction,
+  type Mirror,
+  type Move,
+  type Puzzle,
+  type RobotColor,
+  type Robots,
+  type Target,
+  type Verdict,
+} from "ricochet-robots-core";
 export type { SolveOptions, SolveResult, Solver, SolverCredit } from "./solver.js";
 export type { SolveRequest, SolveResponse } from "./protocol.js";
 

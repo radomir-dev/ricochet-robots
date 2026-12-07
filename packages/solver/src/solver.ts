@@ -1,4 +1,4 @@
-import type { Move, Puzzle } from "./puzzle.js";
+import type { Move, Puzzle } from "ricochet-robots-core";
 
 export interface SolveOptions {
   /** Stop once this many states have been visited. */

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parsePuzzle } from "../src/model/puzzle";
+import { parsePuzzle } from "ricochet-robots-core";
 import { loadPuzzleDirs } from "../src/model/load";
 import { board } from "./helpers";
 

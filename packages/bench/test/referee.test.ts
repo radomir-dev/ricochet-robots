@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { replay } from "../src/model/referee";
+import { replay } from "ricochet-robots-core";
 import { board } from "./helpers";
 
 const puzzle = board({ width: 5, height: 5, robots: { red: { x: 0, y: 4 } }, target: { robot: "red", cell: { x: 0, y: 0 } } });

@@ -1,5 +1,5 @@
-import type { Puzzle } from "../model/puzzle";
-import { replay } from "../model/referee";
+import type { Puzzle } from "ricochet-robots-core";
+import { replay } from "ricochet-robots-core";
 import type { SolveResult } from "../model/solution";
 import { puzzleTags, type PuzzleTags } from "../model/tags";
 import { incompatibility } from "../solvers/capabilities";

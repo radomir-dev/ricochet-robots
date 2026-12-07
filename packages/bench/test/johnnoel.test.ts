@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { loadPuzzles } from "../src/model/load";
-import { replay } from "../src/model/referee";
+import { replay } from "ricochet-robots-core";
 import { JohnnoelSolver } from "../src/solvers/johnnoel/solver";
 
 async function puzzle(id: string) {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { slide } from "../src/model/rules";
+import { slide } from "ricochet-robots-core";
 import { board } from "./helpers";
 
 const target = { robot: "red" as const, cell: { x: 0, y: 0 } };

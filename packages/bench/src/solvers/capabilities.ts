@@ -1,4 +1,4 @@
-import { ROBOT_COLORS, type Puzzle, type RobotColor } from "../model/puzzle";
+import { ROBOT_COLORS, type Puzzle, type RobotColor } from "ricochet-robots-core";
 
 /** Which mirrors a solver understands: none, only uncoloured, only coloured, or both. */
 export type MirrorSupport = "none" | "colorless" | "colored" | "any";

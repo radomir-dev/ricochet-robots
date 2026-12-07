@@ -1,6 +1,6 @@
-import { ROBOT_COLORS, type Cell, type Direction, type Move, type Puzzle, type RobotColor, type Robots } from "../model/puzzle";
+import { ROBOT_COLORS, type Cell, type Direction, type Move, type Puzzle, type RobotColor, type Robots } from "ricochet-robots-core";
 import { analyse, type PuzzleGraph, type Transition } from "../model/components";
-import { isSolved, slide } from "../model/rules";
+import { isSolved, slide } from "ricochet-robots-core";
 import type { SolveOptions, SolveResult, Solver } from "./types";
 
 const DIRECTIONS: Direction[] = ["N", "E", "S", "W"];

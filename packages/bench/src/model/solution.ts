@@ -1,4 +1,4 @@
-import { DIRECTIONS, ROBOT_COLORS, type Move } from "./puzzle";
+import { DIRECTIONS, ROBOT_COLORS, type Move } from "ricochet-robots-core";
 
 export interface SolveResult {
   /** Number of moves in an optimal solution, or -1 when no solution exists. */

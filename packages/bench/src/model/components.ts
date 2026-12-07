@@ -1,5 +1,5 @@
-import type { Cell, Direction, Puzzle } from "./puzzle";
-import { slide } from "./rules";
+import type { Cell, Direction, Puzzle } from "ricochet-robots-core";
+import { slide } from "ricochet-robots-core";
 
 const DIRECTIONS: Direction[] = ["N", "E", "S", "W"];
 const STEPS: Record<Direction, Cell> = {

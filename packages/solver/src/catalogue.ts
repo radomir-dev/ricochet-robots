@@ -1,4 +1,4 @@
-import type { Puzzle } from "./puzzle.js";
+import type { Puzzle } from "ricochet-robots-core";
 import type { Solver, SolverCredit } from "./solver.js";
 
 export interface CatalogueEntry {

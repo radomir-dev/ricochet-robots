@@ -1,4 +1,4 @@
-import { ROBOT_COLORS, type Puzzle } from "./puzzle";
+import { ROBOT_COLORS, type Puzzle } from "ricochet-robots-core";
 
 /** What a puzzle is, read off the board rather than written down beside it. */
 export interface PuzzleTags {

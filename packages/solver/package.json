@@ -14,17 +14,27 @@
       "default": "./dist/worker.js"
     }
   },
-  "files": ["dist", "README.md", "CREDITS.md", "LICENSE"],
+  "files": [
+    "dist",
+    "README.md",
+    "CREDITS.md",
+    "LICENSE"
+  ],
   "sideEffects": false,
   "scripts": {
     "build": "tsc && node --eval \"import('node:fs').then(fs => fs.cpSync('src/solvers/kevincox/vendor', 'dist/solvers/kevincox/vendor', { recursive: true }))\"",
     "test": "vitest run",
     "typecheck": "tsc --noEmit"
   },
-  "engines": { "node": ">=20" },
+  "engines": {
+    "node": ">=20"
+  },
   "devDependencies": {
     "@types/node": "^26.6.11",
     "typescript": "^7.0.2",
     "vitest": "^5.1.2"
+  },
+  "dependencies": {
+    "ricochet-robots-core": "^0.1.0"
   }
 }

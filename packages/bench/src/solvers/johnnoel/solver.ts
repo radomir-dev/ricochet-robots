@@ -5,8 +5,8 @@ import {
   type Move,
   type Puzzle,
   type Robots,
-} from "../../model/puzzle";
-import { isSolved, slide } from "../../model/rules";
+} from "ricochet-robots-core";
+import { isSolved, slide } from "ricochet-robots-core";
 import type { SolveOptions, SolveResult, Solver } from "../types";
 
 const DIRECTIONS: Direction[] = ["N", "E", "S", "W"];

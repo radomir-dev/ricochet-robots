@@ -1,6 +1,6 @@
-import type { Move, Puzzle, RobotColor } from "../../puzzle.js";
-import { ROBOT_COLORS } from "../../puzzle.js";
-import { isSolved, slide } from "../../rules.js";
+import type { Move, Puzzle, RobotColor } from "ricochet-robots-core";
+import { ROBOT_COLORS } from "ricochet-robots-core";
+import { isSolved, slide } from "ricochet-robots-core";
 import type { SolveOptions, SolveResult, Solver, SolverCredit } from "../../solver.js";
 
 const SIZE = 16;

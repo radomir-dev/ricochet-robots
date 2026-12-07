@@ -1,4 +1,4 @@
-import { parsePuzzle, ROBOT_COLORS, type Cell, type Mirror, type Puzzle, type Robots } from "../src/model/puzzle";
+import { parsePuzzle, ROBOT_COLORS, type Cell, type Mirror, type Puzzle, type Robots } from "ricochet-robots-core";
 
 interface Options {
   width: number;

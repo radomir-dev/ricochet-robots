@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { replay } from "../src/model/referee";
+import { replay } from "ricochet-robots-core";
 import { NaiveBfsSolver } from "../src/solvers/naive";
 import { board } from "./helpers";
 

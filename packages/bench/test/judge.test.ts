@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { judge } from "../src/runner/run";
-import type { Puzzle } from "../src/model/puzzle";
+import type { Puzzle } from "ricochet-robots-core";
 import { board } from "./helpers";
 
 const solved = {

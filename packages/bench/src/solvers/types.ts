@@ -1,4 +1,4 @@
-import type { Puzzle } from "../model/puzzle";
+import type { Puzzle } from "ricochet-robots-core";
 import type { SolveResult } from "../model/solution";
 import type { Capabilities } from "./capabilities";
 

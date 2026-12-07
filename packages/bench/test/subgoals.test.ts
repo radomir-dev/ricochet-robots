@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { loadPuzzles } from "../src/model/load";
-import { replay } from "../src/model/referee";
-import { isSolved } from "../src/model/rules";
+import { replay } from "ricochet-robots-core";
+import { isSolved } from "ricochet-robots-core";
 import { SubgoalSolver } from "../src/solvers/subgoals";
 
 async function puzzle(id: string) {

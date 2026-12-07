@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { parsePuzzle } from "../src/puzzle.js";
-import { replay } from "../src/referee.js";
+import { parsePuzzle } from "ricochet-robots-core";
+import { replay } from "ricochet-robots-core";
 import { solve, solveWith } from "../src/index.js";
 import { handle, type SolveRequest } from "../src/protocol.js";
 
