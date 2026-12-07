@@ -1,6 +1,17 @@
 {
   "name": "kevincox-wasm",
   "version": "0.1.0",
-  "command": ["node", "index.mjs"],
-  "capabilities": { "robots": { "max": 5 }, "maxSize": "16x16" }
+  "command": [
+    "node",
+    "index.mjs"
+  ],
+  "capabilities": {
+    "robots": {
+      "max": 5
+    },
+    "maxSize": "16x16"
+  },
+  "author": "Kevin Cox",
+  "licence": "Apache-2.0",
+  "url": "https://gitlab.com/kevincox/ricochetrobots"
 }

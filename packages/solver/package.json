@@ -12,6 +12,10 @@
     "./worker": {
       "types": "./dist/worker.d.ts",
       "default": "./dist/worker.js"
+    },
+    "./node": {
+      "types": "./dist/node.d.ts",
+      "default": "./dist/node.js"
     }
   },
   "files": [
@@ -35,6 +39,7 @@
     "vitest": "^5.1.2"
   },
   "dependencies": {
-    "ricochet-robots-core": "^0.1.0"
+    "ricochet-robots-core": "^0.1.0",
+    "ricochet-robots-adapters": "^0.1.0"
   }
 }

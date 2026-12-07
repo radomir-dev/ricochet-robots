@@ -13,6 +13,10 @@ interface BaseEntry {
   name: string;
   version: string;
   capabilities: Capabilities;
+  /** Who wrote the engine, when the manifest says. */
+  author?: string;
+  licence?: string;
+  url?: string;
   /** Absolute directory the adapter lives in. */
   dir: string;
   path: string;
@@ -34,6 +38,9 @@ export async function loadEngines(dir: string = ENGINES_DIR): Promise<Map<string
       version: entry.version,
       command: entry.command,
       capabilities: entry.capabilities,
+      author: entry.author,
+      licence: entry.licence,
+      url: entry.url,
       dir: entry.dir,
     }));
   }
@@ -68,6 +75,12 @@ export async function readManifests(dir: string): Promise<ManifestEntry[]> {
   return manifests;
 }
 
+function asText(value: unknown, path: string): string | undefined {
+  if (value === undefined) return undefined;
+  if (typeof value !== "string" || value.length === 0) throw new Error(`${path} must be a non-empty string`);
+  return value;
+}
+
 function asManifest(raw: unknown, dir: string, path: string): ManifestEntry {
   if (raw === null || typeof raw !== "object") throw new Error(`${path}: expected an object`);
   const manifest = raw as Record<string, unknown>;
@@ -79,6 +92,9 @@ function asManifest(raw: unknown, dir: string, path: string): ManifestEntry {
     name,
     version: (version as string | undefined) ?? "0.0.0",
     capabilities: asCapabilities(manifest.capabilities, `${path}: capabilities`),
+    author: asText(manifest.author, `${path}: author`),
+    licence: asText(manifest.licence, `${path}: licence`),
+    url: asText(manifest.url, `${path}: url`),
     dir,
     path,
   };

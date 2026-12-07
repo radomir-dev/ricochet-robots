@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { slide } from "ricochet-robots-core";
-import { board } from "./helpers";
+import { slide } from "../src/index.js";
+import { board } from "./helpers.js";
 
 const target = { robot: "red" as const, cell: { x: 0, y: 0 } };
 
