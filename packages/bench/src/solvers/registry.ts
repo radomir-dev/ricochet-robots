@@ -1,7 +1,9 @@
 import { pathToFileURL } from "node:url";
 import { resolve } from "node:path";
 import { JohnnoelSolver } from "./johnnoel/solver";
+import { AspSolver } from "./asp/solver";
 import { NaiveBfsSolver } from "./naive";
+import { PddlSolver } from "./pddl/solver";
 import { srdSolvers } from "./srd";
 import { SubgoalSolver } from "./subgoals";
 import { SubprocessSolver, readManifests, type ManifestEntry, type Solver } from "ricochet-robots-adapters";
@@ -28,6 +30,12 @@ export async function loadSolvers(adaptersDir: string): Promise<Map<string, Solv
   solvers.set(subgoals.name, { solver: subgoals, origin: "builtin" });
 
   for (const solver of srdSolvers()) solvers.set(solver.name, { solver, origin: "builtin" });
+
+  const asp = new AspSolver();
+  solvers.set(asp.name, { solver: asp, origin: "builtin" });
+
+  const pddl = new PddlSolver();
+  solvers.set(pddl.name, { solver: pddl, origin: "builtin" });
 
   for (const entry of await readManifests(adaptersDir)) {
     const solver = entry.kind === "process" ? new SubprocessSolver(entry) : await loadModuleSolver(entry);

@@ -249,13 +249,14 @@ yet; it is the table the subgoal decomposition needs.
 
 ## Adding a solver
 
-Two ways in, both plugging into the same `Solver` interface in `src/solvers/types.ts`.
+Two ways in, both plugging into the same `Solver` interface in
+`packages/adapters/src/types.ts`.
 
 **In process**, for a solver written in TypeScript: implement `solve(puzzle, options)` and
 return `{ depth, moves, complete }`, then register it in `src/solvers/registry.ts`.
 
-**Out of process**, for anything else: create a folder under `adapters/` with a
-`manifest.json` and the program it names. The harness runs one process per puzzle, writes one
+**Out of process**, for anything else: create a folder under
+`packages/adapters/engines/` with a `manifest.json` and the program it names. The harness runs one process per puzzle, writes one
 line of JSON to stdin, and reads one line of JSON from stdout.
 
 ```json
@@ -300,9 +301,10 @@ that does not answer within 60 seconds is killed and reported as an error.
 
 ### The shipped adapters
 
-**`adapters/kevincox-wasm/`** runs Kevin Cox's solver as WebAssembly. The build in `vendor/` is
-Apache-2.0, taken from `ricochet-robots-vision` so no Rust toolchain is needed here. It is the
-worked example of the protocol, and it had to solve three problems worth knowing about.
+**`engines/kevincox-wasm/`** runs Kevin Cox's solver as WebAssembly. Nothing of his is copied:
+the adapter depends on the `ricochetrobots` package he publishes (Apache-2.0) and builds the
+board through its `Game` API, so a new release cannot quietly change what our input means. It
+is the worked example of the protocol, and it had to solve three problems worth knowing about.
 
 1. The board is fixed at 16 by 16 with five robots. A smaller puzzle is placed in the corner
    and sealed with walls on its south and east edges, and the spare robots are parked in the
@@ -314,12 +316,12 @@ worked example of the protocol, and it had to solve three problems worth knowing
 3. A mirror that bounces every robot has no representation, since every mirror belongs to a
    colour. It borrows the colour of a parked robot, which no moving robot can be confused for.
 
-**`adapters/fogleman-c/`** runs fogleman's solver, which despite the issue that asked for it is
+**`engines/fogleman-c/`** runs fogleman's solver, which despite the issue that asked for it is
 C, not Go. `build.sh` pins the upstream commit and compiles it on first use, so the first run
 needs `cc` and network; nothing is vendored because the repository carries no license. JSON
 stops at the adapter: the C program reads a wall grid, four robot cells and a target cell.
 
-**`adapters/kwazinator/`** runs Kwazinator/RobotSolver, a C solver written for the
+**`engines/kwazinator/`** runs Kwazinator/RobotSolver, a C solver written for the
 robotreboot.com challenge, built the same way from a pinned commit. It answers four robots
 without mirrors, which is the same shape fogleman's takes, and it lands within a tenth of a
 millisecond of it on the same boards. Its win test only looks at robot slot 0, so the adapter
@@ -332,7 +334,7 @@ It answers only four-robot, mirror-free puzzles, and says so otherwise. The inte
 is why reducing five robots to four is not allowed: a robot is an obstacle but also a tool, so
 removing one can add a move, and the reduction is neither a relaxation nor a restriction.
 
-**`adapters/driftingdroids/`** runs Michael Henke's DriftingDroids, the most complete
+**`engines/driftingdroids/`** runs Michael Henke's DriftingDroids, the most complete
 implementation of the game, with the solver called directly instead of through its GUI.
 `build.sh` pins the upstream commit and compiles its model package on first use, so the first
 run needs `git`, a JDK and network; nothing is vendored. It handles four or five robots on any
@@ -342,7 +344,7 @@ It also enforces one rule this harness does not: the active robot must change di
 it reaches the goal, so it will not finish on a single straight slide. The adapter spots those
 boards and answers them itself instead of forwarding a question the solver would answer wrongly.
 
-**`adapters/lireer-rust/`** runs Lireer's solver, using its A*. `build.sh` pins the upstream
+**`engines/lireer-rust/`** runs Lireer's solver, using its A*. `build.sh` pins the upstream
 commit and runs `cargo build` on first use, so the first run needs Rust and network; nothing is
 vendored because the repository carries no license. JSON stops at the adapter: the Rust
 program reads a 16 by 16 wall grid, four robot cells and a target.
@@ -381,11 +383,33 @@ before returning it; `srd` adds a refining pass, `srd-fast` is the fast pass alo
 of one idea are here on purpose: they answer the same boards at very different speeds and
 depths, which is exactly what a benchmark should show.
 
+**`src/solvers/asp/`** and **`src/solvers/pddl/`** ask someone else's solver to do the work:
+`clingo` for an Answer Set Programming encoding of the board in the style of Gebser, Obermeier
+and Schaub's *Ricochet Robots: A Transverse ASP Benchmark* (LPNMR 2013), and Fast Downward for
+a PDDL problem where a slide is free `step` actions and one paid `start-move`. Both are optimal
+by construction and both cost seconds where everything else here costs milliseconds.
+
+They are the only solvers that need tools outside this repository:
+
+```sh
+python3 -m venv ~/.local/share/rrb-tools
+~/.local/share/rrb-tools/bin/pip install clingo up-fast-downward
+
+export RRB_CLINGO="$HOME/.local/share/rrb-tools/bin/python -m clingo"
+export RRB_PDDL_PLANNER="$HOME/.local/share/rrb-tools/bin/python \
+  $HOME/.local/share/rrb-tools/lib/python3.12/site-packages/up_fast_downward/downward/fast-downward.py"
+```
+
+Without the variable each falls back to `clingo` and `fast-downward.py` on `PATH`, and with
+neither present they report `unsupported` with the missing command named, so a harvest without
+the tools still finishes. Fast Downward is Helmert et al., *Fast Downward: Multi-agent Planning
+as Heuristic Search* (JAIR 2011).
+
 ## Validation
 
 A result is checked in three layers, cheapest first.
 
-1. The referee in `src/model/referee.ts` replays every move against the puzzle: each one must
+1. The referee in `packages/core` replays every move against the puzzle: each one must
    be a maximal legal slide, and the last must leave the target robot on the target cell. This
    proves a solution legal, not optimal. A solver that cannot represent the puzzle says
    `unsupported` and is left out of the notes rather than counted as a failure.
