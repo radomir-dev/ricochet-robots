@@ -13,7 +13,7 @@ import { solve, parsePuzzle, replay } from "ricochet-robots-solver";
 
 const answer = await solve(puzzle);
 
-answer.solver;   // { name: "kevincox", author: "Kevin Cox", licence: "Apache-2.0", … }
+answer.solver;   // { name: "astar-slides", author: "Radomir", licence: "MIT", … }
 answer.depth;    // 5
 answer.moves;    // [{ robot: "red", dir: "N" }, …]
 answer.verdict;  // { legal: true, reason: "ok" }
@@ -51,14 +51,25 @@ you want to mount it somewhere else.
 
 | Engine | Scope | Optimality |
 | --- | --- | --- |
-| `kevincox` | five robots, or fewer on a board smaller than 16×16; mirrors | proven optimal |
 | `astar-slides` | anything, mirrors and four-robot boards included | proven optimal |
 | `naive-bfs` | anything | proven optimal, and slow |
 
-The wasm engine needs five robot slots on a full-size board, so a four-robot tournament board
-falls through to `astar-slides` — which stands in for the reference search with a lower bound
-taken from a relaxation where a robot may stop anywhere along its slide. On
-`mirror-pair-north-1-1-r4` that is 1,566 states against the baseline's 97,959, same depth.
+`astar-slides` is the default: A* with a lower bound taken from a relaxation where a robot may
+stop anywhere along its slide. On `mirror-pair-north-1-1-r4` that is 1,566 states against the
+reference search's 97,959, same depth.
+
+### In Node
+
+`ricochet-robots-solver/node` adds the engines that run as their own program — Kevin Cox's
+solver, lireer's, fogleman's, DriftingDroids — loaded from `ricochet-robots-adapters`. A browser
+cannot start them, so they are a separate entry point rather than part of the browser build.
+
+```ts
+import { solveAnywhere, nodeSolvers } from "ricochet-robots-solver/node";
+
+const answer = await solveAnywhere("kevincox-wasm", puzzle);
+answer.solver; // { name: "kevincox-wasm", author: "Kevin Cox", licence: "Apache-2.0", … }
+```
 
 `solveWith(name, puzzle)` runs one engine directly, which is how you compare them.
 `complete: false` means the engine found an answer but does not prove it is the shortest —

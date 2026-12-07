@@ -43,8 +43,8 @@ describe("referee", () => {
 describe("portfolio", () => {
   it("names the engine that answered", async () => {
     const answer = await solve(fixture("mirror-bounce"));
-    expect(answer.solver.name).toBe("kevincox");
-    expect(answer.solver.licence).toBe("Apache-2.0");
+    expect(answer.solver.name).toBe("astar-slides");
+    expect(answer.solver.licence).toBe("MIT");
     expect(answer.depth).toBe(1);
     expect(answer.verdict.legal).toBe(true);
   }, 60_000);
@@ -82,7 +82,7 @@ describe("protocol", () => {
     expect(response.ok).toBe(true);
     if (!response.ok) return;
     expect(response.id).toBe("r1");
-    expect(response.answer.solver.name).toBe("kevincox");
+    expect(response.answer.solver.name).toBe("astar-slides");
   }, 60_000);
 
   it("reports a bad request instead of throwing through the worker", async () => {

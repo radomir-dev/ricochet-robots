@@ -8,14 +8,19 @@ belong to them. This project is unofficial and unaffiliated with any of them.
 
 ## Engines
 
-### kevincox
+### External engines
 
-- Author: **Kevin Cox**
-- Licence: **Apache-2.0**
-- Upstream: <https://gitlab.com/kevincox/ricochetrobots>
-- What came from it: the solver, compiled to WebAssembly, vendored in
-  `src/solvers/kevincox/vendor/` with its licence. The compact board encoding it reads is
-  adapted from the upstream source.
+Nothing from these is copied into this repository. Each is a package dependency or a program
+built from its own repository, and the answer names the engine and its author:
+
+- **kevincox-wasm** — Kevin Cox, Apache-2.0, from the `ricochetrobots` package he publishes
+  (<https://gitlab.com/kevincox/ricochetrobots>).
+- **lireer** — lireer, no licence stated, built from
+  <https://github.com/lireer/ricochet-robot-solver>.
+- **fogleman** — Michael Fogleman, no licence stated, built from
+  <https://github.com/fogleman/Ricochet>.
+- **driftingdroids** — smack42, GPL-3.0, built from
+  <https://github.com/smack42/DriftingDroids>.
 
 ### astar-slides
 

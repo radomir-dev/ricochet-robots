@@ -17,23 +17,6 @@ const SIZE = 16;
  */
 export const CATALOGUE: readonly CatalogueEntry[] = [
   {
-    name: "kevincox",
-    credit: {
-      name: "kevincox",
-      version: "0.1.0",
-      author: "Kevin Cox",
-      licence: "Apache-2.0",
-      url: "https://gitlab.com/kevincox/ricochetrobots",
-      ported: true,
-    },
-    accepts: (puzzle) => {
-      const robots = Object.keys(puzzle.robots).length;
-      if (puzzle.width > SIZE || puzzle.height > SIZE || robots > 5) return false;
-      return robots === 5 || puzzle.width < SIZE || puzzle.height < SIZE;
-    },
-    load: async () => (await import("./solvers/kevincox/index.js")).kevincox,
-  },
-  {
     name: "astar-slides",
     credit: {
       name: "astar-slides",

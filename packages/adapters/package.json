@@ -11,13 +11,19 @@
       "default": "./dist/index.js"
     }
   },
-  "files": ["dist", "engines", "README.md", "LICENSE"],
+  "files": [
+    "dist",
+    "engines",
+    "README.md",
+    "LICENSE"
+  ],
   "scripts": {
     "build": "tsc",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "ricochet-robots-core": "^0.1.0"
+    "ricochet-robots-core": "^0.1.0",
+    "ricochetrobots": "^0.1.1"
   },
   "devDependencies": {
     "@types/node": "^26.6.11",

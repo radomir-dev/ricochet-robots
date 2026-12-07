@@ -1,14 +1,16 @@
-// Kevin Cox's solver, compiled to WebAssembly, speaking the adapter protocol.
+// Kevin Cox's solver, from his npm package (ricochetrobots, Apache-2.0), speaking the adapter
+// protocol. The board is built through his documented API rather than by packing bytes by
+// hand, so a new release of his package cannot silently change what our bytes mean.
 //
-// The build in vendor/ comes from https://gitlab.com/kevincox/ricochetrobots (Apache-2.0),
-// taken from the copy in ricochet-robots-vision so the harness needs no Rust toolchain.
+// His board is 16 by 16 with five robots, and Robot::BLACK is index 0. A smaller puzzle is
+// sealed into the corner and its spare robots are parked outside the playable region; a
+// full-size board with fewer than five robots has nowhere safe to park them.
 
-import { readFileSync } from "node:fs";
-import init, { execute } from "./vendor/ricochetrobots.js";
-import { encodeGame, COLOURS } from "./compact.mjs";
+import { Game, execute } from "ricochetrobots";
 
-const wasm = new Uint8Array(readFileSync(new URL("./vendor/ricochetrobots_bg.wasm", import.meta.url)));
-await init({ module_or_path: wasm });
+const SIZE = 16;
+const COLOURS = ["black", "red", "green", "yellow", "blue"];
+const ANY_ROBOT = null;
 
 let input = "";
 process.stdin.setEncoding("utf8");
@@ -23,21 +25,15 @@ process.stdin.on("end", () => {
 });
 
 function solve(puzzle) {
-  const { bytes, intruders } = encodeGame(puzzle);
-  if (intruders > 0) {
-    const robots = intruders === 1 ? "robot" : "robots";
-    return {
-      unsupported: `no room to park ${intruders} spare ${robots} on a ${puzzle.width} by ${puzzle.height} board`,
-    };
-  }
+  const refused = refusal(puzzle);
+  if (refused) return { unsupported: refused };
 
+  const game = build(puzzle);
   const started = performance.now();
-  const { Solve: solution } = execute({ Solve: Buffer.from(bytes).toString("base64url") });
+  const { Solve: solution } = execute({ Solve: game.to_compact() });
   const timeMs = performance.now() - started;
   const steps = solution.steps ?? [];
 
-  // It answers with an empty move list both for a solved board and for one it cannot solve,
-  // so the difference has to come from the puzzle we handed it.
   if (steps.length === 0 && !alreadySolved(puzzle)) {
     return { depth: -1, moves: null, complete: true, states: solution.visited_states, timeMs };
   }
@@ -51,10 +47,64 @@ function solve(puzzle) {
   };
 }
 
+function refusal(puzzle) {
+  if (puzzle.width > SIZE || puzzle.height > SIZE) return `boards are at most ${SIZE} by ${SIZE}`;
+  const robots = Object.keys(puzzle.robots).length;
+  if (robots > 5) return `at most five robots, this board has ${robots}`;
+  if (robots < 5 && puzzle.width === SIZE && puzzle.height === SIZE) {
+    return `${robots} robots leave nowhere to park the spare ones on a full board`;
+  }
+  if (puzzle.mirrors.some((mirror) => mirror.robot === null) && robots === 5) {
+    return "a colourless mirror needs a colour that is off the board to bounce every robot";
+  }
+  return undefined;
+}
+
+function build(puzzle) {
+  const game = Game.default();
+  const inside = (x, y) => x < puzzle.width && y < puzzle.height;
+
+  for (let y = 0; y < SIZE; y++) {
+    for (let x = 0; x < SIZE; x++) {
+      // The default board is a real board, mirrors included: every cell is overwritten.
+      game.clear_mirror({ x, y });
+      if (!inside(x, y)) {
+        game.set_walls({ x, y }, true, true, true, true);
+        continue;
+      }
+      const north = ((puzzle.hWalls[y] ?? 0) >> x & 1) === 1;
+      const south = ((puzzle.hWalls[y + 1] ?? 0) >> x & 1) === 1;
+      const west = ((puzzle.vWalls[x] ?? 0) >> y & 1) === 1;
+      const east = ((puzzle.vWalls[x + 1] ?? 0) >> y & 1) === 1;
+      game.set_walls({ x, y }, north, east, south, west);
+    }
+  }
+
+  const absent = COLOURS.find((colour) => !puzzle.robots[colour]) ?? "black";
+  for (const mirror of puzzle.mirrors) {
+    const colour = mirror.robot ?? absent;
+    game.set_mirror({ x: mirror.cell.x, y: mirror.cell.y }, mirror.lean === "left", COLOURS.indexOf(colour));
+  }
+
+  const spare = { x: SIZE - 1, y: SIZE - 1 };
+  for (const [index, colour] of COLOURS.entries()) {
+    const cell = puzzle.robots[colour];
+    game.set_robot(index, cell ? { x: cell.x, y: cell.y } : spare);
+  }
+
+  game.target = {
+    robot: puzzle.target.robot === null ? ANY_ROBOT : COLOURS.indexOf(puzzle.target.robot),
+    position: { x: puzzle.target.cell.x, y: puzzle.target.cell.y },
+  };
+  return game;
+}
+
 function alreadySolved(puzzle) {
-  const { x, y } = puzzle.target.cell;
-  const robots = puzzle.target.robot === null
-    ? Object.values(puzzle.robots)
-    : [puzzle.robots[puzzle.target.robot]];
-  return robots.some((cell) => cell?.x === x && cell?.y === y);
+  const target = puzzle.target;
+  if (target.robot === null) return Object.values(puzzle.robots).some((cell) => same(cell, target.cell));
+  return same(puzzle.robots[target.robot], target.cell);
+}
+
+function same(a, b) {
+  return Boolean(a && b && a.x === b.x && a.y === b.y);
 }
