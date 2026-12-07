@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#0b1017" />
+    <title>Ricochet Robots — Board review</title>
+    <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+  </head>
+  <body>
+    <main class="review">
+      <header class="review-head">
+        <div>
+          <h1>Board recognition review</h1>
+          <p id="sample-name" class="hint">Loading samples…</p>
+        </div>
+        <div class="nav">
+          <span id="save-status" class="hint"></span>
+          <label class="button" for="file-input" title="Upload a photo">Upload</label>
+          <button id="pick-paste" type="button" title="Paste a photo from the clipboard">Paste</button>
+          <button id="pick-link" type="button" title="Load a photo from a link">Link</button>
+          <button id="pick-camera" type="button" title="Take a photo">Camera</button>
+          <input id="file-input" class="visually-hidden" type="file" accept="image/*" />
+          <label class="toggle"><input id="show-photo" type="checkbox" checked /> Show photo</label>
+          <span class="remove-slot">
+            <button id="remove" type="button" title="Delete this example and its photo">Remove</button>
+            <span id="remove-confirm" class="remove-confirm">
+              <button id="remove-yes" type="button" class="remove-icon" title="Delete the photo and its notes">
+                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                  <path
+                    d="M5 13l4 4L19 7"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2.5"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  />
+                </svg>
+              </button>
+              <button id="remove-no" type="button" class="remove-icon" title="Keep it">
+                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                  <path
+                    d="M6 6l12 12M18 6L6 18"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2.5"
+                    stroke-linecap="round"
+                  />
+                </svg>
+              </button>
+            </span>
+          </span>
+          <label class="toggle"><input id="coords" type="checkbox" /> Coords</label>
+          <button id="reset-robots" type="button" title="Drop the manual robots and use the detected ones" disabled>
+            Reset robots
+          </button>
+          <label class="toggle"><input id="verified" type="checkbox" /> Verified</label>
+          <button id="prev" type="button">← Prev <span id="prev-state" class="prefetch"></span></button>
+          <span id="counter" class="counter">–</span>
+          <button id="next" type="button"><span id="next-state" class="prefetch"></span> Next →</button>
+        </div>
+      </header>
+
+      <section class="compare">
+        <div class="column">
+          <div class="canvas-box">
+            <canvas id="picker" class="photo"></canvas>
+          </div>
+        </div>
+
+        <div class="column">
+          <div class="canvas-box">
+            <div id="flat-html" class="html-board"></div>
+            <div id="board-missing" class="board-missing" hidden>
+              <p>I did not find the corners of the board in this photo.</p>
+              <p class="hint">
+                Drag the four blue handles onto the board corners on the left, or skip to the next photo.
+              </p>
+            </div>
+            <div id="board-cover" class="canvas-cover" hidden><span class="spinner"></span></div>
+          </div>
+          <div id="robot-tray" class="robot-tray"></div>
+          <p id="recognized" class="hint"></p>
+          <section id="playback" class="playback" hidden>
+            <button id="step-reset" class="player-reset" type="button" title="Back to the start"></button>
+            <button id="step-prev" class="player-prev" type="button" title="Previous move"></button>
+            <button id="play" class="player-play" type="button" title="Play the solution"></button>
+            <button id="step-next" class="player-next" type="button" title="Next move"></button>
+            <span class="spinner-slot"><span id="solving" class="spinner" hidden title="Solving"></span></span>
+            <span id="step-label" class="hint player-count">0 / 0</span>
+            <ol id="steps" class="steps player-steps"></ol>
+          </section>
+          <p id="credit" class="credit solver-credit" hidden>
+            Solution found with the algorithm by
+            <a href="https://kevincox.ca/" target="_blank" rel="noopener">Kevin Cox</a>. Check his solver
+            <a id="solver-link" href="#" target="_blank" rel="noopener"
+              >for this board<svg class="external" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <path d="M14 4h6v6M20 4l-8 8" />
+                <path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" /></svg
+            ></a>
+          </p>
+        </div>
+      </section>
+      <div id="recover" class="recover" hidden>
+        <span id="recover-text"></span>
+        <button id="recover-skip" type="button">Next photo</button>
+        <button id="recover-reload" type="button">Reload page</button>
+      </div>
+    </main>
+    <dialog id="camera" class="camera">
+      <video id="camera-video" playsinline muted></video>
+      <div class="camera-actions">
+        <button id="camera-shot" type="button">Take</button>
+        <button id="camera-cancel" type="button">Cancel</button>
+      </div>
+    </dialog>
+    <script type="module" src="/src/review.ts"></script>
+  </body>
+</html>
