@@ -1,0 +1,40 @@
+# ricochet-robots
+
+Everything I build around [Ricochet Robots](https://boardgamegeek.com/boardgame/51/ricochet-robots), in one
+place: a solver portfolio, a benchmark that checks it, a decoder that turns a photograph of the board into a
+puzzle, and the pieces they share.
+
+```sh
+npm install
+npm test
+```
+
+## Packages
+
+| Path | Name | What it is |
+| --- | --- | --- |
+| `packages/core` | `ricochet-robots-core` | The puzzle format, the rules, and a referee that replays a solution |
+| `packages/board` | `ricochet-robots-board` | Rendering the board, framework-free |
+| `packages/adapters` | `ricochet-robots-adapters` | External engines behind one JSON protocol, with their credits |
+| `packages/solver` | `ricochet-robots-solver` | The portfolio: pick an engine, run it, verify its answer |
+| `packages/bench` | `ricochet-robots-bench` | The harness that runs every engine over the same boards |
+
+## Apps
+
+| Path | What it is |
+| --- | --- |
+| `apps/vision` | Photograph to puzzle: detects robots, walls, mirrors and the target |
+| `apps/solver-site` | The solver in a browser, in a worker |
+
+## Sharing rules
+
+1. A library never owns a page; a page is an app.
+2. Rules live in `core` once, and nothing re-implements them.
+3. An engine that comes from someone else keeps its author and licence, and the answer carries them.
+4. Third-party source is cloned and pinned by a script, not committed.
+
+## Credits
+
+Ricochet Robots was designed by **Alex Randolph** and is published by **Ravensburger** and **Hans im Glück**,
+in English by **Rio Grande Games**. This project is unofficial and unaffiliated with them. Each engine is
+credited by name and licence in the package that runs it, and in the answer it produces.
