@@ -1,6 +1,6 @@
-import { ROBOT_COLORS, type Puzzle, type RobotColor } from "../../model/puzzle";
-import type { Capabilities } from "../capabilities";
-import type { SolveOptions, SolveResult, Solver } from "../types";
+import { ROBOT_COLORS, type Puzzle, type RobotColor } from "ricochet-robots-core";
+import type { Capabilities } from "ricochet-robots-adapters";
+import type { SolveOptions, SolveResult, Solver } from "ricochet-robots-adapters";
 import { solveSrd } from "./search";
 import { WALL, type Dir, type Puzzle as SrdPuzzle } from "./model";
 

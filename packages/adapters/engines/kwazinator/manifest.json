@@ -12,5 +12,8 @@
     "mirrors": "none",
     "maxSize": "16x16",
     "anyTarget": false
-  }
+  },
+  "author": "Kwazinator",
+  "licence": "none stated",
+  "url": "https://github.com/Kwazinator/RobotSolver"
 }

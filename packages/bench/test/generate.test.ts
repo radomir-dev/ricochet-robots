@@ -4,7 +4,7 @@ import { assemble, BOARD, type Slot } from "../src/generate/assemble";
 import { seeded } from "../src/generate/random";
 import { quarterLayout } from "../src/generate/stock";
 import { loadPuzzles } from "../src/model/load";
-import type { Puzzle } from "../src/model/puzzle";
+import type { Puzzle } from "ricochet-robots-core";
 
 const ORDERS: number[][] = build(4);
 

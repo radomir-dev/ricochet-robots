@@ -27,13 +27,14 @@ export async function loadSolvers(adaptersDir: string): Promise<Map<string, Solv
   const subgoals = new SubgoalSolver();
   solvers.set(subgoals.name, { solver: subgoals, origin: "builtin" });
 
+  for (const solver of srdSolvers()) solvers.set(solver.name, { solver, origin: "builtin" });
+
   for (const entry of await readManifests(adaptersDir)) {
     const solver = entry.kind === "process" ? new SubprocessSolver(entry) : await loadModuleSolver(entry);
     if (solvers.has(solver.name)) throw new Error(`adapter ${entry.path}: solver name "${solver.name}" is already taken`);
     solvers.set(solver.name, { solver, origin: "adapter" });
   }
 
-  for (const solver of srdSolvers()) solvers.set(solver.name, { solver, origin: "builtin" });
   return solvers;
 }
 

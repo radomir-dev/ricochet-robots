@@ -1,4 +1,4 @@
-import type { Direction, Mirror } from "../model/puzzle";
+import type { Direction, Mirror } from "ricochet-robots-core";
 import { QUARTERS } from "./quarters";
 
 export const BOARD = 16;

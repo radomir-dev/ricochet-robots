@@ -1,6 +1,6 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { ROBOT_COLORS, type Cell, type Puzzle, type Robots } from "../model/puzzle";
+import { ROBOT_COLORS, type Cell, type Puzzle, type Robots } from "ricochet-robots-core";
 import { NaiveBfsSolver } from "../solvers/naive";
 import { BOARD, type Layout } from "./assemble";
 import { seeded } from "./random";

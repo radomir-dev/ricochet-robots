@@ -1,4 +1,4 @@
-import type { Mirror } from "../model/puzzle";
+import type { Mirror } from "ricochet-robots-core";
 
 export interface Quarter {
   id: string;

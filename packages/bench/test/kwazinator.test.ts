@@ -1,10 +1,11 @@
 import { describe, expect, it } from "vitest";
+import { ENGINES_DIR } from "ricochet-robots-adapters";
 import { loadPuzzles } from "../src/model/load";
-import { replay } from "../src/model/referee";
+import { replay } from "ricochet-robots-core";
 import { loadSolvers } from "../src/solvers/registry";
 
 async function kwazinator() {
-  const solver = (await loadSolvers("adapters")).get("kwazinator");
+  const solver = (await loadSolvers(ENGINES_DIR)).get("kwazinator");
   if (!solver) throw new Error("kwazinator adapter is missing");
   return solver.solver;
 }

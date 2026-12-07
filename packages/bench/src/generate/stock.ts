@@ -1,5 +1,5 @@
 import { DEFAULT_PUZZLES, loadPuzzleDirs } from "../model/load";
-import type { Mirror } from "../model/puzzle";
+import type { Mirror } from "ricochet-robots-core";
 import { BOARD, assemble, type Layout } from "./assemble";
 import { QUARTERS } from "./quarters";
 
