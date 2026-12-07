@@ -2,6 +2,7 @@ import { pathToFileURL } from "node:url";
 import { resolve } from "node:path";
 import { JohnnoelSolver } from "./johnnoel/solver";
 import { NaiveBfsSolver } from "./naive";
+import { srdSolvers } from "./srd";
 import { SubgoalSolver } from "./subgoals";
 import { SubprocessSolver, readManifests, type ManifestEntry, type Solver } from "ricochet-robots-adapters";
 
@@ -31,6 +32,8 @@ export async function loadSolvers(adaptersDir: string): Promise<Map<string, Solv
     if (solvers.has(solver.name)) throw new Error(`adapter ${entry.path}: solver name "${solver.name}" is already taken`);
     solvers.set(solver.name, { solver, origin: "adapter" });
   }
+
+  for (const solver of srdSolvers()) solvers.set(solver.name, { solver, origin: "builtin" });
   return solvers;
 }
 
