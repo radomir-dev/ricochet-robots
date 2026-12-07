@@ -1,10 +1,11 @@
+import { ENGINES_DIR } from "ricochet-robots-adapters";
 import { describe, expect, it } from "vitest";
 import { loadPuzzles } from "../src/model/load";
 import { replay } from "ricochet-robots-core";
 import { loadSolvers } from "../src/solvers/registry";
 
 async function kevincox() {
-  const solver = (await loadSolvers("adapters")).get("kevincox-wasm");
+  const solver = (await loadSolvers(ENGINES_DIR)).get("kevincox-wasm");
   if (!solver) throw new Error("kevincox-wasm adapter is missing");
   return solver.solver;
 }

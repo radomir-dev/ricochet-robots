@@ -7,7 +7,7 @@ import {
   type Robots,
 } from "ricochet-robots-core";
 import { isSolved, slide } from "ricochet-robots-core";
-import type { SolveOptions, SolveResult, Solver } from "../types";
+import type { SolveOptions, SolveResult, Solver } from "ricochet-robots-adapters";
 
 const DIRECTIONS: Direction[] = ["N", "E", "S", "W"];
 const DEFAULT_MAX_STATES = 1_000_000;

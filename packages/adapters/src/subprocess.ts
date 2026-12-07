@@ -1,14 +1,17 @@
 import { spawn } from "node:child_process";
 import type { Puzzle } from "ricochet-robots-core";
-import { parseSolution } from "../model/solution";
-import type { Capabilities } from "./capabilities";
-import type { SolveOptions, SolveResult, Solver } from "./types";
+import { parseSolution } from "./solution.js";
+import type { Capabilities } from "./capabilities.js";
+import type { SolveOptions, SolveResult, Solver } from "./types.js";
 
 export interface AdapterManifest {
   name: string;
   version: string;
   command: string[];
   capabilities: Capabilities;
+  author?: string;
+  licence?: string;
+  url?: string;
   /** Absolute directory the command runs in, normally the adapter's own folder. */
   dir: string;
 }
@@ -22,6 +25,10 @@ export class SubprocessSolver implements Solver {
   readonly name: string;
   readonly version: string;
   readonly capabilities: Capabilities;
+  /** Who wrote the engine, taken from its manifest so an answer can credit them. */
+  readonly author?: string;
+  readonly licence?: string;
+  readonly url?: string;
   private readonly manifest: AdapterManifest;
   private readonly timeoutMs: number;
 
@@ -30,6 +37,9 @@ export class SubprocessSolver implements Solver {
     this.name = manifest.name;
     this.version = manifest.version;
     this.capabilities = manifest.capabilities;
+    this.author = manifest.author;
+    this.licence = manifest.licence;
+    this.url = manifest.url;
     this.timeoutMs = timeoutMs;
   }
 

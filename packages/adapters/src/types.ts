@@ -1,6 +1,6 @@
 import type { Puzzle } from "ricochet-robots-core";
-import type { SolveResult } from "../model/solution";
-import type { Capabilities } from "./capabilities";
+import type { SolveResult } from "./solution.js";
+import type { Capabilities } from "./capabilities.js";
 
 export type { SolveResult };
 

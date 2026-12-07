@@ -1,6 +1,6 @@
 import { DEFAULT_PUZZLES, loadPuzzleDirs } from "./model/load";
 import { listRuns } from "./runner/results";
-import { describeCapabilities } from "./solvers/capabilities";
+import { describeCapabilities } from "ricochet-robots-adapters";
 import { loadSolvers } from "./solvers/registry";
 import { adaptersOf, flag, parseFlags } from "./cli_args";
 

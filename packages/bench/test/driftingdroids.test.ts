@@ -1,10 +1,11 @@
+import { ENGINES_DIR } from "ricochet-robots-adapters";
 import { describe, expect, it } from "vitest";
 import { loadPuzzles } from "../src/model/load";
 import { replay } from "ricochet-robots-core";
 import { loadSolvers } from "../src/solvers/registry";
 
 async function solver(name: string) {
-  const entry = (await loadSolvers("adapters")).get(name);
+  const entry = (await loadSolvers(ENGINES_DIR)).get(name);
   if (!entry) throw new Error(`${name} adapter is missing`);
   return entry.solver;
 }

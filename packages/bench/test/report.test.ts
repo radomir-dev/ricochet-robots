@@ -8,7 +8,7 @@ import { scenarios } from "../src/runner/scenarios";
 import { best } from "../src/runner/best";
 import { notes, table } from "../src/runner/report";
 import { puzzleTags, tagFilter } from "../src/model/tags";
-import { supports } from "../src/solvers/capabilities";
+import { supports } from "ricochet-robots-adapters";
 
 function record(overrides: Partial<RunRecord>): RunRecord {
   return {

@@ -1,3 +1,5 @@
+import { ENGINES_DIR } from "ricochet-robots-adapters";
+
 export type Flags = Map<string, string> & { positional: string[] };
 
 export function parseFlags(argv: string[]): Flags {
@@ -41,5 +43,5 @@ export function numberFlag(flags: Flags, name: string): number | undefined {
 }
 
 export function adaptersOf(flags: Flags): string {
-  return flag(flags, "adapters") ?? "adapters";
+  return flag(flags, "adapters") ?? ENGINES_DIR;
 }

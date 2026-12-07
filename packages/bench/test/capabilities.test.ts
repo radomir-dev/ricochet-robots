@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Mirror, RobotColor, Robots } from "ricochet-robots-core";
-import { describeCapabilities, incompatibility, supports } from "../src/solvers/capabilities";
-import { asCapabilities } from "../src/solvers/capabilities_manifest";
+import { describeCapabilities, incompatibility, supports } from "ricochet-robots-adapters";
+import { asCapabilities } from "ricochet-robots-adapters";
 import { board } from "./helpers";
 
 function withRobots(

@@ -1,9 +1,9 @@
 import type { Puzzle } from "ricochet-robots-core";
 import { replay } from "ricochet-robots-core";
-import type { SolveResult } from "../model/solution";
+import type { SolveResult } from "ricochet-robots-adapters";
 import { puzzleTags, type PuzzleTags } from "../model/tags";
-import { incompatibility } from "../solvers/capabilities";
-import type { SolveOptions, Solver } from "../solvers/types";
+import { incompatibility } from "ricochet-robots-adapters";
+import type { SolveOptions, Solver } from "ricochet-robots-adapters";
 
 export type Verdict = "legal" | "suboptimal" | "illegal" | "unverified" | "unsupported" | "declined" | "error";
 

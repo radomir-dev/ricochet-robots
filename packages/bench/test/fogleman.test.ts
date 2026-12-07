@@ -1,10 +1,11 @@
+import { ENGINES_DIR } from "ricochet-robots-adapters";
 import { describe, expect, it } from "vitest";
 import { loadPuzzles } from "../src/model/load";
 import { replay } from "ricochet-robots-core";
 import { loadSolvers } from "../src/solvers/registry";
 
 async function fogleman() {
-  const solver = (await loadSolvers("adapters")).get("fogleman");
+  const solver = (await loadSolvers(ENGINES_DIR)).get("fogleman");
   if (!solver) throw new Error("fogleman adapter is missing");
   return solver.solver;
 }
