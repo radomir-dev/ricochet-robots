@@ -75,7 +75,7 @@ function answer(board: Puzzle, result: SolveResult, skipped: Answer["skipped"]):
 
 export { credits, type CatalogueEntry } from "./catalogue.js";
 export { parsePuzzle, sameCell, ROBOT_COLORS, DIRECTIONS, type Cell, type Direction, type Mirror, type Move, type Puzzle, type RobotColor, type Robots, type Target } from "./puzzle.js";
-export { hasWall, isSolved, legalMoves, mirrorAt, robotAt, slide, step } from "./rules.js";
+export { hasWall, isSolved, legalMoves, mirrorAt, robotAt, slide, step, trajectory } from "./rules.js";
 export { replay, type Verdict } from "./referee.js";
 export type { SolveOptions, SolveResult, Solver, SolverCredit } from "./solver.js";
 export type { SolveRequest, SolveResponse } from "./protocol.js";

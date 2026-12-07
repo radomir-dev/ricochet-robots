@@ -56,6 +56,17 @@ describe("portfolio", () => {
     expect(answer.verdict.legal).toBe(true);
   }, 60_000);
 
+  it("covers a four-robot board with mirrors, which the wasm engine cannot represent", async () => {
+    const board = fixture("mirror-pair-north-1-1-r4") as { expected: number };
+    const answer = await solve(board);
+
+    expect(answer.solver.name).toBe("astar-slides");
+    expect(answer.depth).toBe(board.expected);
+    expect(answer.complete).toBe(true);
+    expect(answer.verdict.legal).toBe(true);
+    expect(answer.states ?? Infinity).toBeLessThan(10_000);
+  }, 60_000);
+
   it("agrees with the exhaustive engine on a mirror-free board", async () => {
     const byPortfolio = await solve(fixture("two-moves"));
     const byNaive = await solveWith("naive-bfs", fixture("two-moves"));

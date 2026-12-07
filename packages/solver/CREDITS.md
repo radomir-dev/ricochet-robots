@@ -17,6 +17,13 @@ belong to them. This project is unofficial and unaffiliated with any of them.
   `src/solvers/kevincox/vendor/` with its licence. The compact board encoding it reads is
   adapted from the upstream source.
 
+### astar-slides
+
+- Author: **Radomir**
+- Licence: **MIT**
+- Written for this package: A* over robot arrangements, with a lower bound from stop-anywhere
+  slides. It covers what the wasm engine cannot represent, including four-robot full boards.
+
 ### naive-bfs
 
 - Author: **Radomir**

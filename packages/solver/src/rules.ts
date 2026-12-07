@@ -81,6 +81,29 @@ export function slide(puzzle: Puzzle, robots: Robots, robot: RobotColor, dir: Di
   return mirrorAt(puzzle, cell) ? null : cell;
 }
 
+/** Every cell a robot passes through in one slide, the resting cell last. Empty when it cannot move. */
+export function trajectory(puzzle: Puzzle, from: Cell, dir: Direction, robot: RobotColor): Cell[] {
+  const passage: Cell[] = [];
+  const trail = new Set<string>();
+  let cell = from;
+  let heading = dir;
+
+  for (;;) {
+    const mark = `${cell.x},${cell.y},${heading}`;
+    if (trail.has(mark)) return passage;
+    trail.add(mark);
+
+    const next = step(puzzle, cell, heading);
+    if (!next) break;
+
+    const mirror = mirrorAt(puzzle, next);
+    if (mirror && bounces(mirror, robot)) heading = DEFLECT[heading][mirror.lean];
+    cell = next;
+    passage.push(cell);
+  }
+  return passage;
+}
+
 export function legalMoves(puzzle: Puzzle, robots: Robots): Move[] {
   const moves: Move[] = [];
   for (const robot of ROBOT_COLORS) {

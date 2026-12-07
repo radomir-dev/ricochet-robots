@@ -26,8 +26,25 @@ export const CATALOGUE: readonly CatalogueEntry[] = [
       url: "https://gitlab.com/kevincox/ricochetrobots",
       ported: true,
     },
-    accepts: (puzzle) => puzzle.width <= SIZE && puzzle.height <= SIZE && Object.keys(puzzle.robots).length <= 5,
+    accepts: (puzzle) => {
+      const robots = Object.keys(puzzle.robots).length;
+      if (puzzle.width > SIZE || puzzle.height > SIZE || robots > 5) return false;
+      return robots === 5 || puzzle.width < SIZE || puzzle.height < SIZE;
+    },
     load: async () => (await import("./solvers/kevincox/index.js")).kevincox,
+  },
+  {
+    name: "astar-slides",
+    credit: {
+      name: "astar-slides",
+      version: "0.1.0",
+      author: "Radomir",
+      licence: "MIT",
+      url: "https://github.com/ricochet-robots-fans/ricochet-robots-solver",
+      ported: false,
+    },
+    accepts: () => true,
+    load: async () => (await import("./solvers/astar.js")).astar,
   },
   {
     name: "naive-bfs",

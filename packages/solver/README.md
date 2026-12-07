@@ -51,8 +51,14 @@ you want to mount it somewhere else.
 
 | Engine | Scope | Optimality |
 | --- | --- | --- |
-| `kevincox` | up to 5 robots, mirrors, boards up to 16×16 | proven optimal |
+| `kevincox` | five robots, or fewer on a board smaller than 16×16; mirrors | proven optimal |
+| `astar-slides` | anything, mirrors and four-robot boards included | proven optimal |
 | `naive-bfs` | anything | proven optimal, and slow |
+
+The wasm engine needs five robot slots on a full-size board, so a four-robot tournament board
+falls through to `astar-slides` — which stands in for the reference search with a lower bound
+taken from a relaxation where a robot may stop anywhere along its slide. On
+`mirror-pair-north-1-1-r4` that is 1,566 states against the baseline's 97,959, same depth.
 
 `solveWith(name, puzzle)` runs one engine directly, which is how you compare them.
 `complete: false` means the engine found an answer but does not prove it is the shortest —
