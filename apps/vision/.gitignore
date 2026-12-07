@@ -1,0 +1,10 @@
+node_modules/
+dist/
+.slim/
+.slim-*/
+*.local
+samples/custom/
+coverage/
+.stryker-tmp/
+reports/
+.playwright-mcp/
