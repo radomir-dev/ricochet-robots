@@ -1,0 +1,85 @@
+import { readdir, readFile } from "node:fs/promises";
+import { join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { asCapabilities } from "./manifest.js";
+import { SubprocessSolver } from "./subprocess.js";
+import type { Capabilities } from "./capabilities.js";
+import type { Solver } from "./types.js";
+
+/** The folder holding one directory per external engine, each with a manifest.json. */
+export const ENGINES_DIR = fileURLToPath(new URL("../engines", import.meta.url));
+
+export interface ManifestEntry {
+  name: string;
+  version: string;
+  capabilities: Capabilities;
+  /** Absolute directory the adapter lives in. */
+  dir: string;
+  path: string;
+}
+
+/** Every engine folder under `dir` that carries a manifest, as a solver ready to run. */
+export async function loadEngines(dir: string = ENGINES_DIR): Promise<Map<string, Solver>> {
+  const solvers = new Map<string, Solver>();
+  for (const entry of await readManifests(dir)) {
+    if (solvers.has(entry.name)) throw new Error(`${entry.path}: name "${entry.name}" is already taken`);
+    solvers.set(entry.name, new SubprocessSolver({
+      name: entry.name,
+      version: entry.version,
+      command: entry.command,
+      capabilities: entry.capabilities,
+      dir: entry.dir,
+    }));
+  }
+  return solvers;
+}
+
+export async function readManifests(dir: string): Promise<ManifestEntry[]> {
+  let entries: string[];
+  try {
+    entries = await readdir(dir);
+  } catch {
+    return [];
+  }
+
+  const manifests: ManifestEntry[] = [];
+  for (const entry of entries.sort()) {
+    const path = join(dir, entry, "manifest.json");
+    let text: string;
+    try {
+      text = await readFile(path, "utf8");
+    } catch {
+      continue;
+    }
+    let raw: unknown;
+    try {
+      raw = JSON.parse(text);
+    } catch (error) {
+      throw new Error(`${path}: ${(error as Error).message}`);
+    }
+    manifests.push(asManifest(raw, resolve(dir, entry), path));
+  }
+  return manifests;
+}
+
+function asManifest(raw: unknown, dir: string, path: string): ManifestEntry & { command: string[] } {
+  if (raw === null || typeof raw !== "object") throw new Error(`${path}: expected an object`);
+  const manifest = raw as Record<string, unknown>;
+  const { name, version, command, module } = manifest;
+
+  if (typeof name !== "string" || name.length === 0) throw new Error(`${path}: name must be a non-empty string`);
+  if (version !== undefined && typeof version !== "string") throw new Error(`${path}: version must be a string`);
+  if (typeof module === "string") throw new Error(`${path}: in-process modules are run by the benchmark, not here`);
+  if (!Array.isArray(command) || command.length === 0 || !command.every((part) => typeof part === "string")) {
+    throw new Error(`${path}: command must be a non-empty array of strings`);
+  }
+
+  return {
+    name,
+    version: (version as string | undefined) ?? "0.0.0",
+    capabilities: asCapabilities(manifest.capabilities, `${path}: capabilities`),
+    dir,
+    path,
+    command,
+  };
+}

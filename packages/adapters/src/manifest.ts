@@ -1,5 +1,5 @@
 import { ROBOT_COLORS, type RobotColor } from "ricochet-robots-core";
-import type { Capabilities, RobotCounts } from "./capabilities";
+import type { Capabilities, RobotCounts } from "./capabilities.js";
 
 /** Reads the `capabilities` block of a manifest, rejecting anything the harness cannot act on. */
 export function asCapabilities(raw: unknown, path: string): Capabilities {
