@@ -1,4 +1,4 @@
-import type { Board } from "../solver/boardState";
+import type { Board } from "./types.js";
 
 export const WALL_THICKNESS = 1.4;
 

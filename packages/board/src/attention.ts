@@ -1,4 +1,4 @@
-import { SIZE, type Cell } from "../solver/boardState";
+import { SIZE, type Cell } from "./types.js";
 
 export interface Arc {
   points: Array<{ x: number; y: number }>;

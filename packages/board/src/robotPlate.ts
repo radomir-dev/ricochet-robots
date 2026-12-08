@@ -1,4 +1,4 @@
-import { darken, lighten } from "./shade";
+import { darken, lighten } from "./shade.js";
 
 const DUST = "#8f8b80";
 

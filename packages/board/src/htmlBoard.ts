@@ -1,17 +1,17 @@
-import { ROBOT_COLORS, SIZE, isCellTaken, type Board, type Cell, type RobotColor } from "../solver/boardState";
-import type { CenterSymbol } from "../cv/centerSymbol";
-import type { Quarter } from "../cv/quarters";
-import { quadrantSlot } from "../cv/quarters";
-import { ROBOT_COLORS_CSS } from "./boardPreview";
-import { arc, cellCentre } from "./attention";
-import { HandCue } from "./handCue";
-import { TrailCue } from "./trailCue";
-import type { RobotSurface } from "./solutionPlayer";
-import { symbolDataUrl } from "./symbols";
-import { tokenTiltFor } from "./robotTilt";
-import { robotPlateDataUrl } from "./robotPlate";
-import { robotTokenDataUrl } from "./robotToken";
-import { horizontalJoints, keepsCentreAccent, verticalJoints, wallExtent } from "./wallGeometry";
+import { ROBOT_COLORS, SIZE, isCellTaken, type Board, type Cell, type RobotColor } from "./types.js";
+import type { CenterSymbol } from "./types.js";
+import type { QuarterInfo } from "./types.js";
+import { quadrantSlot } from "./types.js";
+import { ROBOT_COLORS_CSS } from "./boardPreview.js";
+import { arc, cellCentre } from "./attention.js";
+import { HandCue } from "./handCue.js";
+import { TrailCue } from "./trailCue.js";
+import type { RobotSurface } from "./solutionPlayer.js";
+import { symbolDataUrl } from "./symbols.js";
+import { tokenTiltFor } from "./robotTilt.js";
+import { robotPlateDataUrl } from "./robotPlate.js";
+import { robotTokenDataUrl } from "./robotToken.js";
+import { horizontalJoints, keepsCentreAccent, verticalJoints, wallExtent } from "./wallGeometry.js";
 
 type Robots = Board["robots"];
 
@@ -82,7 +82,7 @@ export class HtmlBoard implements RobotSurface {
   private robotTokens = new Map<RobotColor, HTMLImageElement>();
   private board: Board | null = null;
   private symbol: CenterSymbol | null = null;
-  private quarters: readonly Quarter[] | null = null;
+  private quarters: readonly QuarterInfo[] | null = null;
   private targets: TargetMark[] = [];
   private target: { cell: { x: number; y: number }; colour: RobotColor | "any" } | null = null;
   private mirrors: Array<{ x: number; y: number; left: boolean; colour: RobotColor }> = [];
@@ -131,7 +131,7 @@ export class HtmlBoard implements RobotSurface {
     this.root.replaceChildren();
   }
 
-  setRobots(image: ImageData, board: Board, symbol?: CenterSymbol | null, quarters?: readonly Quarter[] | null): void {
+  setRobots(image: ImageData, board: Board, symbol?: CenterSymbol | null, quarters?: readonly QuarterInfo[] | null): void {
     this.board = board;
     this.symbol = symbol ?? null;
     this.quarters = quarters ?? null;

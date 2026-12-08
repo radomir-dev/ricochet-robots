@@ -1,4 +1,8 @@
 import type { SolveRequest, SolveResponse } from "ricochet-robots-solver/protocol";
+import { parsePuzzle, type Puzzle } from "ricochet-robots-core";
+import "ricochet-robots-board/board.css";
+import "ricochet-robots-board/player.css";
+import { mountBoard, stepsOf, type MountedBoard } from "./board";
 import twoMoves from "../../../packages/bench/corpus/two-moves.json";
 import mirrorBounce from "../../../packages/bench/corpus/mirror-bounce.json";
 import openEast from "../../../packages/bench/corpus/open-east.json";
@@ -13,6 +17,10 @@ const puzzleBox = document.querySelector<HTMLTextAreaElement>("#puzzle")!;
 const solveButton = document.querySelector<HTMLButtonElement>("#solve")!;
 const status = document.querySelector<HTMLParagraphElement>("#status")!;
 const result = document.querySelector<HTMLElement>("#result")!;
+const boardHost = document.querySelector<HTMLElement>("#board-host")!;
+const playerHost = document.querySelector<HTMLElement>("#player")!;
+
+let mounted: MountedBoard | null = null;
 
 for (const board of boards) select.add(new Option(`${board.id} — ${board.expected} moves`, board.id));
 select.addEventListener("change", () => show(boards.find((board) => board.id === select.value) ?? boards[0]));
@@ -24,10 +32,11 @@ solveButton.addEventListener("click", async () => {
   result.replaceChildren();
   try {
     const started = performance.now();
-    const response = await ask({ type: "solve", puzzle: JSON.parse(puzzleBox.value) as unknown });
+    const puzzle = parsePuzzle(JSON.parse(puzzleBox.value) as unknown);
+    const response = await ask({ type: "solve", puzzle });
     const wall = Math.round(performance.now() - started);
     if (!response.ok) throw new Error(response.error);
-    render(response.answer, wall);
+    render(puzzle, response.answer, wall);
   } catch (error) {
     status.textContent = error instanceof Error ? error.message : String(error);
   } finally {
@@ -58,9 +67,17 @@ function show(board: (typeof boards)[number]) {
   puzzleBox.value = JSON.stringify(board, null, 2);
   status.textContent = "ready";
   result.replaceChildren();
+  clearBoard();
 }
 
-function render(answer: Extract<SolveResponse, { ok: true }>["answer"], wall: number) {
+function clearBoard(): void {
+  mounted?.board.destroy();
+  mounted = null;
+  boardHost.replaceChildren();
+  playerHost.hidden = true;
+}
+
+function render(puzzle: Puzzle, answer: Extract<SolveResponse, { ok: true }>["answer"], wall: number) {
   const { solver, depth, moves, verdict, complete } = answer;
   status.textContent = `${verdict.legal ? "legal" : "not legal"}${verdict.reason ? ` — ${verdict.reason}` : ""}`;
 
@@ -72,14 +89,12 @@ function render(answer: Extract<SolveResponse, { ok: true }>["answer"], wall: nu
   ];
   result.append(table(rows));
 
-  if (moves?.length) {
-    const list = document.createElement("ol");
-    for (const move of moves) {
-      const item = document.createElement("li");
-      item.textContent = `${move.robot} ${move.dir}`;
-      list.append(item);
-    }
-    result.append(list);
+  if (moves?.length && puzzle.width === 16 && puzzle.height === 16) {
+    clearBoard();
+    const board = mountBoard(boardHost, playerHost, puzzle);
+    mounted = board;
+    playerHost.hidden = false;
+    board.player.setSolution({ moves: moves.length, steps: stepsOf(puzzle, moves) });
   }
 
   result.append(credit(solver.url));

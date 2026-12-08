@@ -1,4 +1,4 @@
-import { ROBOT_COLORS, type Board, type RobotColor } from "../solver/boardState";
+import { ROBOT_COLORS, type Board, type RobotColor } from "./types.js";
 
 export const ROBOT_COLORS_CSS: Record<RobotColor, string> = {
   red: "#ef4444",

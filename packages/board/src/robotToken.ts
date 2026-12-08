@@ -1,4 +1,4 @@
-import { darken, isDark, lighten } from "./shade";
+import { darken, isDark, lighten } from "./shade.js";
 
 /** A robot seen from above: flat colours, dark outlines, no lighting gradients. */
 export function robotTokenDataUrl(fill: string): string {

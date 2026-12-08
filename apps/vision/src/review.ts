@@ -7,12 +7,12 @@ import type { Quarter } from "./cv/quarters";
 import { locateTarget, type BoardTarget } from "./cv/shareLink";
 import type { TargetShape } from "./cv/quarterTargets";
 import { openSymbolPicker, type SymbolChoice } from "./ui/symbolPicker";
-import { ROBOT_COLORS_CSS, robotCount } from "./ui/boardPreview";
+import { robotCount } from "./solver/boardState";
 import { useCheckbox, useLocalStorage } from "./ui/userPrefs";
 import { CornerPicker } from "./ui/cornerPicker";
-import { HtmlBoard } from "./ui/htmlBoard";
-import "./htmlBoard.css";
-import { SolutionPlayer, type Solution } from "./ui/solutionPlayer";
+import { HtmlBoard, ROBOT_COLORS_CSS } from "ricochet-robots-board";
+import "ricochet-robots-board/board.css";
+import { SolutionPlayer, type Solution } from "ricochet-robots-board";
 
 interface Sample {
   file: string;

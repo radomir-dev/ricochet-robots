@@ -1,0 +1,32 @@
+{
+  "name": "ricochet-robots-board",
+  "version": "0.1.0",
+  "description": "The Ricochet Robots board as DOM, with a player that animates a solution",
+  "type": "module",
+  "license": "MIT",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./board.css": "./src/board.css",
+    "./player.css": "./src/player.css"
+  },
+  "files": [
+    "dist",
+    "board.css",
+    "README.md"
+  ],
+  "sideEffects": [
+    "*.css"
+  ],
+  "scripts": {
+    "build": "tsc",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  }
+}

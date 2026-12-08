@@ -1,4 +1,4 @@
-import { vortexDataUrl } from "./vortexArt";
+import { vortexDataUrl } from "./vortexArt.js";
 
 const INK = "#000";
 const WHITE = "#fff";

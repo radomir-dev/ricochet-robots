@@ -1,6 +1,6 @@
-import type { Board, Cell, RobotColor } from "../solver/boardState";
-import { ROBOT_COLORS_CSS } from "./boardPreview";
-import { PLAYER_ICONS } from "./playerIcons";
+import type { Board, Cell, RobotColor } from "./types.js";
+import { ROBOT_COLORS_CSS } from "./boardPreview.js";
+import { PLAYER_ICONS } from "./playerIcons.js";
 
 export interface MoveStep {
   robot: number;

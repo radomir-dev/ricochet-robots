@@ -93,3 +93,7 @@ export function indexOf(cell: Cell): number {
 export function cellOf(index: number): Cell {
   return { x: index % SIZE, y: Math.floor(index / SIZE) };
 }
+
+export function robotCount(board: Board): number {
+  return ROBOT_COLORS.filter((colour) => board.robots[colour] !== null).length;
+}

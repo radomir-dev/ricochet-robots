@@ -7,9 +7,9 @@
     "apps/*"
   ],
   "scripts": {
-    "build": "npm run build -w ricochet-robots-core --if-present && npm run build -w ricochet-robots-adapters --if-present && npm run build -w ricochet-robots-solver --if-present",
-    "typecheck": "npm run build -w ricochet-robots-core --if-present && npm run build -w ricochet-robots-adapters --if-present && npm run build -w ricochet-robots-solver --if-present && npm run typecheck --workspaces --if-present",
-    "test": "npm run build -w ricochet-robots-core --if-present && npm run build -w ricochet-robots-adapters --if-present && npm run build -w ricochet-robots-solver --if-present && npm test --workspaces --if-present"
+    "build": "npm run build -w ricochet-robots-core --if-present && npm run build -w ricochet-robots-board --if-present && npm run build -w ricochet-robots-adapters --if-present && npm run build -w ricochet-robots-solver --if-present",
+    "typecheck": "npm run build -w ricochet-robots-core --if-present && npm run build -w ricochet-robots-board --if-present && npm run build -w ricochet-robots-adapters --if-present && npm run build -w ricochet-robots-solver --if-present && npm run typecheck --workspaces --if-present",
+    "test": "npm run build -w ricochet-robots-core --if-present && npm run build -w ricochet-robots-board --if-present && npm run build -w ricochet-robots-adapters --if-present && npm run build -w ricochet-robots-solver --if-present && npm test --workspaces --if-present"
   },
   "engines": {
     "node": ">=22"

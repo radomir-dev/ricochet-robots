@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { Board } from "../solver/boardState";
-import { horizontalJoints, keepsCentreAccent, verticalJoints, WALL_THICKNESS, wallExtent } from "./wallGeometry";
+import type { Board } from "./types.js";
+import { horizontalJoints, keepsCentreAccent, verticalJoints, WALL_THICKNESS, wallExtent } from "./wallGeometry.js";
 
 function board(hWalls: Record<number, number[]>, vWalls: Record<number, number[]>): Board {
   return {

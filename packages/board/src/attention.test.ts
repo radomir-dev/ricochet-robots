@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { arc, cellCentre } from "./attention";
+import { arc, cellCentre } from "./attention.js";
 
 describe("arc", () => {
   it("runs from the centre of the start cell to the centre of the end cell", () => {
