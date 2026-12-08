@@ -41,6 +41,8 @@
     padding: 1rem;
   }
   #board-host { margin-top: 1.5rem; }
+  #photo-canvas { display: block; width: 100%; margin-top: 1.5rem; border: 1px solid var(--rule); border-radius: 6px; touch-action: none; }
+  .hint { color: var(--muted); font-size: .8rem; margin: .5rem 0 0; }
   #status { color: var(--muted); margin: 1.5rem 0 0; }
   table { border-collapse: collapse; margin-top: 1rem; width: 100%; }
   td { padding: .35rem 0; border-top: 1px solid var(--rule); vertical-align: top; }
@@ -66,6 +68,8 @@
   <label for="photo">Photograph</label>
   <input id="photo" type="file" accept="image/*">
   <p id="status">ready</p>
+  <canvas id="photo-canvas" hidden></canvas>
+  <p class="hint">Drag a corner if the outline is off; everything below follows it.</p>
   <div id="board-host"></div>
   <section id="result"></section>
   <div class="player" id="player" hidden>

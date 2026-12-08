@@ -86,6 +86,8 @@ export class HtmlBoard implements RobotSurface {
   private symbol: CenterSymbol | null = null;
   private quarters: readonly QuarterInfo[] | null = null;
   private targets: TargetMark[] = [];
+  /** Called with the index of a target mark when one is clicked, if the marks are shown. */
+  onTargetPick: ((index: number) => void) | null = null;
   private target: { cell: { x: number; y: number }; colour: RobotColor | "any" } | null = null;
   private mirrors: Array<{ x: number; y: number; left: boolean; colour: RobotColor }> = [];
   private showPhoto = true;
@@ -615,7 +617,7 @@ export class HtmlBoard implements RobotSurface {
     if (!layer) return;
     layer.replaceChildren();
     layer.classList.toggle("hidden", !this.showTargets || this.showPhoto);
-    for (const mark of this.targets) {
+    for (const [index, mark] of this.targets.entries()) {
       const rect = this.cellRect(mark.cell);
       const colour = mark.colour === "any" ? "#f472b6" : ROBOT_COLORS_CSS[mark.colour];
       const img = document.createElement("img");
@@ -625,6 +627,12 @@ export class HtmlBoard implements RobotSurface {
       img.style.left = `${rect.left + rect.width / 2}%`;
       img.style.top = `${rect.top + rect.height / 2}%`;
       img.style.width = `${Math.min(rect.width, rect.height) * targetScale(mark.shape)}%`;
+      img.style.pointerEvents = "auto";
+      img.style.cursor = "pointer";
+      img.addEventListener("click", (event) => {
+        event.stopPropagation();
+        this.onTargetPick?.(index);
+      });
       layer.append(img);
     }
   }
