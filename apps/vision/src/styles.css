@@ -288,6 +288,51 @@ button.primary,
   padding: max(12px, env(safe-area-inset-top)) 12px calc(16px + env(safe-area-inset-bottom));
 }
 
+.app-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.app-head .repo {
+  flex: none;
+  margin-top: 2px;
+  color: var(--muted);
+  opacity: 0.75;
+}
+
+.app-head .repo svg {
+  width: 20px;
+  height: 20px;
+  fill: currentcolor;
+}
+
+.app-head .repo:hover,
+.app-head .repo:focus-visible {
+  color: var(--text);
+  opacity: 1;
+}
+
+.app-foot {
+  margin-top: 28px;
+  display: flex;
+  justify-content: flex-end;
+}
+
+.app-foot .watermark {
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+  opacity: 0.45;
+  text-decoration: none;
+}
+
+.app-foot .watermark:hover,
+.app-foot .watermark:focus-visible {
+  opacity: 0.9;
+}
+
 .app-head h1 {
   margin: 0;
   font-size: 20px;
