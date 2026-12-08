@@ -131,6 +131,7 @@ function ask(request: Omit<SolveRequest, "id">): Promise<SolveResponse> {
 }
 
 function clearBoard(): void {
+  mounted?.player.destroy();
   mounted?.board.destroy();
   mounted = null;
   boardHost.replaceChildren();

@@ -258,7 +258,7 @@ showPhotoPref.subscribe((value) => {
 function onRobotMoved(): void {
   const picked = view.getRobots();
   player.stop();
-  robots = picked;
+  robots = picked as typeof robots;
   view.setRobotsOnly(picked);
   void resolve();
 }

@@ -5,7 +5,8 @@ import { PLAYER_ICONS } from "./playerIcons.js";
 export interface MoveStep {
   robot: number;
   direction: string;
-  robots: Array<Cell | null>;
+  /** The pieces after the move: by colour, or as a list in ROBOT_ORDER for older callers. */
+  robots: Board["robots"] | Array<Cell | null>;
   /** Every cell the piece occupies during the move, the cell it starts on first. */
   path?: Cell[];
 }
@@ -63,6 +64,7 @@ export class SolutionPlayer {
   private animation = 0;
   private token = 0;
   private lastColour: RobotColor | null = null;
+  private readonly listeners: Array<[HTMLElement, string, EventListener]> = [];
 
   constructor(
     root: HTMLElement,
@@ -127,31 +129,48 @@ export class SolutionPlayer {
   }
 
   private bind(): void {
-    this.buttons.play.addEventListener("click", () => {
+    this.on(this.buttons.play, "click", () => {
       if (this.playing) this.stop();
       else void this.play();
     });
-    this.buttons.prev.addEventListener("click", () => {
+    this.on(this.buttons.prev, "click", () => {
       this.stop();
       void this.goTo(this.index - 1, false);
     });
-    this.buttons.next.addEventListener("click", () => {
+    this.on(this.buttons.next, "click", () => {
       this.stop();
       void this.goTo(this.index + 1, true);
     });
-    this.buttons.reset.addEventListener("click", () => {
+    this.on(this.buttons.reset, "click", () => {
       this.stop();
       this.render(0);
     });
   }
 
+  /** Detaches everything this player attached, so a new one can take the same markup. */
+  destroy(): void {
+    this.stop();
+    for (const [element, event, handler] of this.listeners) element.removeEventListener(event, handler);
+    this.listeners.length = 0;
+    this.list.replaceChildren();
+    this.label.textContent = "0 / 0";
+  }
+
+  /** Every listener is recorded, so destroy() can take exactly these off again. */
+  private on(element: HTMLElement, event: string, handler: EventListener): void {
+    element.addEventListener(event, handler);
+    this.listeners.push([element, event, handler]);
+  }
+
   private positions(index: number): Board["robots"] {
-    const source = index === 0 ? ROBOT_ORDER.map((colour) => this.start()[colour]) : this.steps[index - 1]?.robots;
-    const out = emptyRobots();
-    if (!source) return out;
+    if (index === 0) return { ...this.start() };
+    const source = this.steps[index - 1]?.robots;
+    if (!source) return {};
+    if (!Array.isArray(source)) return { ...source };
+    const out: Board["robots"] = {};
     ROBOT_ORDER.forEach((colour, i) => {
       const cell = source[i];
-      out[colour] = cell ? { x: cell.x, y: cell.y } : null;
+      if (cell) out[colour] = { x: cell.x, y: cell.y };
     });
     return out;
   }
@@ -159,8 +178,9 @@ export class SolutionPlayer {
   private commit(index: number): void {
     this.index = Math.min(Math.max(index, 0), this.steps.length);
     this.label.textContent = `${this.index} / ${this.steps.length}`;
-    Array.from(this.list.children).forEach((item, i) => item.classList.toggle("active", i === this.index));
-    const active = this.list.children[this.index] as HTMLElement | undefined;
+    // index counts completed moves, so the move just played is the one before it.
+    Array.from(this.list.children).forEach((item, i) => item.classList.toggle("active", i === this.index - 1));
+    const active = this.list.children[this.index - 1] as HTMLElement | undefined;
     active?.scrollIntoView({ block: "nearest" });
   }
 
@@ -206,7 +226,7 @@ export class SolutionPlayer {
     const after = this.positions(index);
     if (colour !== this.lastColour) {
       // The cue flies to the new piece, and the move waits for it to land.
-      const from = this.lastColour ? before[this.lastColour] : null;
+      const from = this.lastColour ? (before[this.lastColour] ?? null) : null;
       // The cue lands on the piece where it stands now, not where its move ends.
       const target = before[colour] ?? after[colour];
       this.lastColour = colour;

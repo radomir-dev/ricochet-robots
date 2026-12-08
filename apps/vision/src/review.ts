@@ -129,7 +129,7 @@ function dragBoard(): void {
   unverify();
   const picked = htmlBoard.getRobots();
   player.stop();
-  robots = picked;
+  robots = picked as typeof robots;
   htmlBoard.setRobotsOnly(picked);
   renderTray();
   updateResetState();

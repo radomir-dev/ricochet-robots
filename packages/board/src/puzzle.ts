@@ -10,7 +10,7 @@ export function boardOf(puzzle: Puzzle): Board {
   return {
     hWalls: puzzle.hWalls,
     vWalls: puzzle.vWalls,
-    robots: { red: null, yellow: null, green: null, blue: null, black: null, ...puzzle.robots },
+    robots: { ...puzzle.robots },
   };
 }
 
@@ -33,7 +33,7 @@ export function stepsOf(puzzle: Puzzle, moves: ReadonlyArray<{ robot: string; di
     steps.push({
       robot: ORDER.indexOf(colour),
       direction: move.dir,
-      robots: ORDER.map((one) => robots[one] ?? null),
+      robots: Object.fromEntries(Object.entries(robots).filter(([, cell]) => cell !== undefined && cell !== null)),
       path,
     });
   }

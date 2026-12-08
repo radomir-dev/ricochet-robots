@@ -354,21 +354,28 @@ export class HtmlBoard implements RobotSurface {
     }
   }
 
+  /** Every colour either standing on the board or parked off it, in palette order. */
+  private colours(): RobotColor[] {
+    const seen = new Set<string>([...Object.keys(this.robots), ...Object.keys(this.placks)]);
+    const known = ROBOT_COLORS.filter((colour) => seen.has(colour));
+    const extra = [...seen].filter((colour) => !ROBOT_COLORS.includes(colour as RobotColor)).sort();
+    return [...known, ...(extra as RobotColor[])];
+  }
+
   private assignParking(): void {
     const used = new Set<string>();
-    for (const colour of ROBOT_COLORS) {
-      const placed = this.robots[colour];
+    for (const placed of Object.values(this.robots)) {
       if (placed) used.add(`${placed.x},${placed.y}`);
     }
     this.parked = {};
     let column = 0;
-    for (const colour of ROBOT_COLORS) {
-      if (this.robots[colour]) continue;
+    for (const [colour, cell] of Object.entries(this.robots)) {
+      if (cell) continue;
       while (column < this.size && used.has(`${column},${this.size - 1}`)) column += 1;
       if (column >= this.size) continue; // no room left on a small board: draw nothing rather than overlap
       const spot = { x: column, y: this.size - 1 };
       used.add(`${spot.x},${spot.y}`);
-      this.parked[colour] = spot;
+      this.parked[colour as RobotColor] = spot;
       column += 1;
     }
   }
@@ -669,7 +676,7 @@ export class HtmlBoard implements RobotSurface {
   private renderPlacks(): void {
     const layer = this.layer(this.layers.placks);
     if (!layer) return;
-    for (const colour of ROBOT_COLORS) {
+    for (const colour of this.colours()) {
       const cell = this.placks[colour];
       if (!cell) {
         this.plackTokens.get(colour)?.remove();
@@ -711,7 +718,7 @@ export class HtmlBoard implements RobotSurface {
   private renderRobots(): void {
     const layer = this.layer(this.layers.robots);
     if (!layer) return;
-    for (const colour of ROBOT_COLORS) {
+    for (const colour of this.colours()) {
       const placed = this.robots[colour];
       const position = placed ?? this.parked[colour];
       if (!position || (!placed && !this.showParked)) {

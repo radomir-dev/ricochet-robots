@@ -85,9 +85,10 @@ function preview(puzzle: Puzzle): void {
 }
 
 function clearBoard(): void {
+  player?.destroy();
+  player = null;
   view?.destroy();
   view = null;
-  player = null;
   boardHost.replaceChildren();
   playerHost.hidden = true;
 }

@@ -21,7 +21,7 @@ describe("the board a puzzle draws", () => {
 
     expect(board.robots.red).toEqual({ x: 0, y: 0 });
     expect(board.robots.blue).toEqual({ x: 2, y: 2 });
-    expect(board.robots.black).toBeNull();
+    expect(board.robots.black).toBeUndefined();
     expect(board.hWalls).toBe(puzzle.hWalls);
   });
 });
@@ -40,7 +40,7 @@ describe("the steps the player animates", () => {
     const afterFirst = slide(puzzle, puzzle.robots, "red", "E");
     expect(steps[0].path?.[0]).toEqual(puzzle.robots.red);
     expect(steps[0].path?.[steps[0].path.length - 1]).toEqual(afterFirst);
-    expect(steps[0].robots[1]).toEqual(afterFirst);
+    expect((steps[0].robots as Record<string, { x: number; y: number }>).red).toEqual(afterFirst);
 
     const second = puzzle.robots.blue;
     const afterSecond = slide(puzzle, { ...puzzle.robots, red: afterFirst! }, "blue", "N")!;
