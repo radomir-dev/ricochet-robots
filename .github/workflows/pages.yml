@@ -6,6 +6,7 @@ on:
     paths:
       - "apps/home/**"
       - "apps/solver-site/**"
+      - "apps/vision/**"
       - "packages/**"
       - ".github/workflows/pages.yml"
   workflow_dispatch:
@@ -43,12 +44,21 @@ jobs:
         env:
           SITE_BASE: /ricochet-robots/solver/
 
+      - name: Build the photo reader
+        run: npm run build -w ricochet-robots-vision
+        env:
+          VISION_STATIC: "1"
+
       - name: Assemble the site
         run: |
           mkdir -p site
           cp -r apps/home/dist/. site/
           mkdir -p site/solver
           cp -r apps/solver-site/dist/. site/solver/
+          mkdir -p site/vision
+          cp -r apps/vision/dist/. site/vision/
+          rm -f site/vision/index.html site/vision/review.html
+          mv site/vision/scan.html site/vision/index.html
 
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3

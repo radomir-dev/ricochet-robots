@@ -2,11 +2,13 @@ import basicSsl from "@vitejs/plugin-basic-ssl";
 import { defineConfig } from "vite";
 import { VitePWA } from "vite-plugin-pwa";
 
+const staticSite = process.env.VISION_STATIC === "1";
+
 export default defineConfig({
   base: "./",
   plugins: [
     ...(process.env.HTTPS ? [basicSsl()] : []),
-    VitePWA({
+    ...(staticSite ? [] : [VitePWA({
       registerType: "autoUpdate",
       manifest: {
         name: "Ricochet Robots Vision",
@@ -21,7 +23,7 @@ export default defineConfig({
           { src: "icon-512.png", sizes: "512x512", type: "image/png" },
         ],
       },
-    }),
+    })]),
   ],
   server: {
     proxy: { "/api": "http://localhost:5175" },
@@ -31,6 +33,7 @@ export default defineConfig({
       input: {
         main: "index.html",
         review: "review.html",
+        scan: "scan.html",
       },
     },
   },
