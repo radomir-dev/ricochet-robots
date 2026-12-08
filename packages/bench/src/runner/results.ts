@@ -1,4 +1,4 @@
-import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { arch, cpus, platform } from "node:os";
 import { dirname, relative, resolve } from "node:path";
 import type { Capabilities } from "ricochet-robots-adapters";
@@ -36,7 +36,7 @@ export function saveRun(
   solvers: SolverSummary[],
   target?: string,
 ): RunFile {
-  const path = resolve(target ?? `${DEFAULT_DIR}/${timestamp(new Date())}.json`);
+  const path = freePath(resolve(target ?? `${DEFAULT_DIR}/${timestamp(new Date())}.json`));
   mkdirSync(dirname(path), { recursive: true });
 
   const meta: RunMeta = {
@@ -148,9 +148,19 @@ function asObject(raw: unknown, path: string): Record<string, unknown> {
   return raw as Record<string, unknown>;
 }
 
-/** `2026-12-06T19-30-12-345`, which is safe on every filesystem, sorts by date and cannot collide. */
+/** `2026-12-06T19-30-12-345`, which is safe on every filesystem and sorts by date. */
 function timestamp(at: Date): string {
   return at.toISOString().replace(/[:.]/g, "-");
+}
+
+/** Two runs can land in the same millisecond, so a taken name gets a counter rather than an overwrite. */
+function freePath(path: string): string {
+  if (!existsSync(path)) return path;
+  const stem = path.replace(/\.json$/, "");
+  for (let n = 2; ; n++) {
+    const candidate = `${stem}-${n}.json`;
+    if (!existsSync(candidate)) return candidate;
+  }
 }
 
 function age(createdAt: string): string {
