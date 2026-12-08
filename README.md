@@ -16,7 +16,6 @@ npm test
 | Path | Name | What it is |
 | --- | --- | --- |
 | `packages/core` | `ricochet-robots-core` | The puzzle format, the rules, and a referee that replays a solution |
-| `packages/board` | `ricochet-robots-board` | Rendering the board, framework-free |
 | `packages/adapters` | `ricochet-robots-adapters` | External engines behind one JSON protocol, with their credits |
 | `packages/solver` | `ricochet-robots-solver` | The portfolio: pick an engine, run it, verify its answer |
 | `packages/bench` | `ricochet-robots-bench` | The harness that runs every engine over the same boards |
@@ -26,7 +25,6 @@ npm test
 | Path | What it is |
 | --- | --- |
 | `apps/vision` | Photograph to puzzle: detects robots, walls, mirrors and the target |
-| `apps/solver-site` | The solver in a browser, in a worker |
 
 ## Sharing rules
 
