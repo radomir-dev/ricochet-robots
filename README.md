@@ -4,6 +4,8 @@ Everything I build around [Ricochet Robots](https://boardgamegeek.com/boardgame/
 place: a solver portfolio, a benchmark that checks it, a decoder that turns a photograph of the board into a
 puzzle, and the pieces they share.
 
+**[radomir.dev/ricochet-robots](https://radomir.dev/ricochet-robots/)** — the page.
+
 ```sh
 npm install
 npm test
