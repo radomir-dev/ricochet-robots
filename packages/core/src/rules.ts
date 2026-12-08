@@ -56,17 +56,22 @@ export function step(puzzle: Puzzle, cell: Cell, dir: Direction): Cell | null {
   return next;
 }
 
-/** Where a robot comes to rest after a maximal slide, or null when the move does not move it. */
-export function slide(puzzle: Puzzle, robots: Robots, robot: RobotColor, dir: Direction): Cell | null {
+/**
+ * Every cell a robot crosses in one maximal slide, the resting cell last, or none when the move
+ * does not move it. Occupancy counts: another robot stops the slide the way a wall does, which is
+ * the difference between the board's path and a path through a robot.
+ */
+export function passage(puzzle: Puzzle, robots: Robots, robot: RobotColor, dir: Direction): Cell[] {
   const start = robots[robot];
-  if (!start) return null;
+  if (!start) return [];
 
   let cell = start;
   let heading = dir;
   const trail = new Set<string>();
+  const cells: Cell[] = [];
   for (;;) {
     const key = `${cell.x},${cell.y},${heading}`;
-    if (trail.has(key)) return null; // bouncing between mirrors forever leaves nowhere to rest
+    if (trail.has(key)) return []; // bouncing between mirrors forever leaves nowhere to rest
     trail.add(key);
 
     const next = step(puzzle, cell, heading);
@@ -75,10 +80,17 @@ export function slide(puzzle: Puzzle, robots: Robots, robot: RobotColor, dir: Di
     const mirror = mirrorAt(puzzle, next);
     if (mirror && bounces(mirror, robot)) heading = DEFLECT[heading][mirror.lean];
     cell = next;
+    cells.push(cell);
   }
 
-  if (cell.x === start.x && cell.y === start.y) return null;
-  return mirrorAt(puzzle, cell) ? null : cell;
+  if (cell.x === start.x && cell.y === start.y) return [];
+  return mirrorAt(puzzle, cell) ? [] : cells;
+}
+
+/** Where a robot comes to rest after a maximal slide, or null when the move does not move it. */
+export function slide(puzzle: Puzzle, robots: Robots, robot: RobotColor, dir: Direction): Cell | null {
+  const cells = passage(puzzle, robots, robot, dir);
+  return cells.length === 0 ? null : cells[cells.length - 1];
 }
 
 /** Every cell a robot passes through in one slide, the resting cell last. Empty when it cannot move. */

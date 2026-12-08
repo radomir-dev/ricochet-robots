@@ -1,4 +1,4 @@
-import { slide, trajectory, type Direction, type Puzzle, type Robots } from "ricochet-robots-core";
+import { passage, type Direction, type Puzzle, type Robots } from "ricochet-robots-core";
 import { HtmlBoard } from "./htmlBoard.js";
 import { SolutionPlayer, type MoveStep } from "./solutionPlayer.js";
 import type { Board, Cell } from "./types.js";
@@ -25,10 +25,9 @@ export function stepsOf(puzzle: Puzzle, moves: ReadonlyArray<{ robot: string; di
     const colour = move.robot as keyof Robots;
     const from = robots[colour];
     if (!from) break;
-    const dir = move.dir as Direction;
-    const to = slide(puzzle, robots, colour, dir);
-    if (!to) break;
-    const path = trajectory(puzzle, from, dir, colour);
+    const path = passage(puzzle, robots, colour, move.dir as Direction);
+    if (path.length === 0) break;
+    const to = path[path.length - 1];
     robots = { ...robots, [colour]: to };
     steps.push({
       robot: ORDER.indexOf(colour),

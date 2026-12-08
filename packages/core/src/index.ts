@@ -17,6 +17,7 @@ export {
   hasWall,
   isSolved,
   legalMoves,
+  passage,
   mirrorAt,
   robotAt,
   slide,

@@ -1,8 +1,41 @@
 import { describe, expect, it } from "vitest";
-import { slide } from "../src/index.js";
+import { passage, slide } from "../src/index.js";
 import { board } from "./helpers.js";
 
 const target = { robot: "red" as const, cell: { x: 0, y: 0 } };
+
+describe("passage", () => {
+  it("stops where another robot blocks the slide, not behind it", () => {
+    const puzzle = board({ width: 5, height: 5, robots: { red: { x: 0, y: 0 }, blue: { x: 3, y: 0 } }, target });
+    expect(passage(puzzle, puzzle.robots, "red", "E")).toEqual([
+      { x: 1, y: 0 },
+      { x: 2, y: 0 },
+    ]);
+  });
+
+  it("ends exactly where slide says the robot rests", () => {
+    const puzzle = board({
+      width: 4,
+      height: 4,
+      robots: { red: { x: 1, y: 3 }, blue: { x: 0, y: 1 } },
+      target,
+      mirrors: [{ cell: { x: 1, y: 0 }, lean: "left", robot: null }],
+    });
+    const cells = passage(puzzle, puzzle.robots, "red", "N");
+    expect(cells[cells.length - 1]).toEqual(slide(puzzle, puzzle.robots, "red", "N"));
+  });
+
+  it("is empty when the robot cannot move", () => {
+    const puzzle = board({ width: 5, height: 5, robots: { red: { x: 2, y: 2 } }, target });
+    const boxed = {
+      ...puzzle,
+      hWalls: [0x1f, 0x04, 0x04, 0x04, 0x04, 0x1f],
+      vWalls: [0x1f, 0x04, 0x04, 0x04, 0x04, 0x1f],
+    };
+    expect(passage(boxed, boxed.robots, "red", "N")).toEqual([]);
+    expect(slide(boxed, boxed.robots, "red", "N")).toBeNull();
+  });
+});
 
 describe("slide", () => {
   it("slides until the far wall", () => {

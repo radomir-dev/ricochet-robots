@@ -69,14 +69,14 @@
   <label for="board">Board</label>
   <select id="board"></select>
 
-  <label for="puzzle">Puzzle</label>
-  <textarea id="puzzle" spellcheck="false"></textarea>
-
+  <div id="board-host"></div>
   <button id="solve">Solve</button>
   <p id="status">ready</p>
-
-  <div id="board-host"></div>
   <section id="result"></section>
+  <details class="puzzle">
+    <summary>Puzzle JSON</summary>
+    <textarea id="puzzle" spellcheck="false"></textarea>
+  </details>
   <div class="player" id="player" hidden>
     <button class="player-reset" type="button" title="Back to the start"></button>
     <button class="player-prev" type="button" title="Previous move"></button>
