@@ -1,3 +1,7 @@
+import { parsePuzzle } from "ricochet-robots-core";
+import { mountPuzzle, stepsOf, type MountedPuzzle } from "ricochet-robots-board";
+import "ricochet-robots-board/board.css";
+import "ricochet-robots-board/player.css";
 import type { SolveRequest, SolveResponse } from "ricochet-robots-solver/protocol";
 import { parseBoardWithQuarters } from "../cv/boardParser";
 import { detectBoardCorners } from "../cv/corners";
@@ -12,17 +16,20 @@ const WORK_SIZE = 800;
 
 const picker = document.querySelector<HTMLInputElement>("#photo")!;
 const status = document.querySelector<HTMLParagraphElement>("#status")!;
-const preview = document.querySelector<HTMLCanvasElement>("#preview")!;
+const boardHost = document.querySelector<HTMLElement>("#board-host")!;
+const playerHost = document.querySelector<HTMLElement>("#player")!;
 const result = document.querySelector<HTMLElement>("#result")!;
+
+let mounted: MountedPuzzle | null = null;
 
 picker.addEventListener("change", async () => {
   const file = picker.files?.[0];
   if (!file) return;
   status.textContent = "reading the photo…";
   result.replaceChildren();
+  clearBoard();
   try {
     const image = await decode(file);
-    draw(preview, image);
     status.textContent = "looking for the board…";
     const scan = read(image);
     if (!scan) {
@@ -30,9 +37,11 @@ picker.addEventListener("change", async () => {
       return;
     }
     const robots = Object.values(scan.board.robots).filter(Boolean).length;
+    const puzzle = parsePuzzle(scan.puzzle as unknown);
+    mounted = mountPuzzle(boardHost, playerHost, puzzle);
     status.textContent = `board found · ${robots} of 5 robots · ${scan.target.label} · solving…`;
-    const answer = await ask({ type: "solve", puzzle: scan.puzzle });
-    render(scan.target, robots, answer);
+    const answer = await ask({ type: "solve", puzzle });
+    render(puzzle, scan.target, robots, answer);
   } catch (error) {
     status.textContent = `failed: ${error instanceof Error ? error.message : String(error)}`;
   }
@@ -102,13 +111,6 @@ async function decode(file: File): Promise<ImageData> {
   return context.getImageData(0, 0, bitmap.width, bitmap.height);
 }
 
-function draw(canvas: HTMLCanvasElement, image: ImageData): void {
-  canvas.width = image.width;
-  canvas.height = image.height;
-  canvas.hidden = false;
-  canvas.getContext("2d")!.putImageData(image, 0, 0);
-}
-
 const worker = new Worker(new URL("./worker.ts", import.meta.url), { type: "module" });
 const waiting = new Map<string, (response: SolveResponse) => void>();
 let nextId = 0;
@@ -128,7 +130,14 @@ function ask(request: Omit<SolveRequest, "id">): Promise<SolveResponse> {
   });
 }
 
-function render(target: BoardTarget, robots: number, response: SolveResponse): void {
+function clearBoard(): void {
+  mounted?.board.destroy();
+  mounted = null;
+  boardHost.replaceChildren();
+  playerHost.hidden = true;
+}
+
+function render(puzzle: ReturnType<typeof parsePuzzle>, target: BoardTarget, robots: number, response: SolveResponse): void {
   if (!response.ok) {
     status.textContent = `solve failed: ${response.error}`;
     return;
@@ -157,13 +166,8 @@ function render(target: BoardTarget, robots: number, response: SolveResponse): v
   }
   result.replaceChildren(table);
 
-  if (moves?.length) {
-    const list = document.createElement("ol");
-    for (const move of moves) {
-      const item = document.createElement("li");
-      item.textContent = `${move.robot} ${move.dir}`;
-      list.append(item);
-    }
-    result.append(list);
+  if (moves?.length && mounted) {
+    playerHost.hidden = false;
+    mounted.player.setSolution({ moves: moves.length, steps: stepsOf(puzzle, moves) });
   }
 }

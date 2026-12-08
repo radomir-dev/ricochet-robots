@@ -1,0 +1,69 @@
+import { slide, trajectory, type Direction, type Puzzle, type Robots } from "ricochet-robots-core";
+import { HtmlBoard } from "./htmlBoard.js";
+import { SolutionPlayer, type MoveStep } from "./solutionPlayer.js";
+import type { Board, Cell } from "./types.js";
+
+const ORDER: Array<keyof Robots> = ["black", "red", "green", "yellow", "blue"];
+
+/** The puzzle as the renderer wants it: walls as numbers, and every robot either placed or not. */
+export function boardOf(puzzle: Puzzle): Board {
+  return {
+    hWalls: puzzle.hWalls,
+    vWalls: puzzle.vWalls,
+    robots: { red: null, yellow: null, green: null, blue: null, black: null, ...puzzle.robots },
+  };
+}
+
+/**
+ * Turns a bare move list into the per-move positions the player animates, using the same rules
+ * the referee replays, so nothing here is taken on trust from the solver.
+ */
+export function stepsOf(puzzle: Puzzle, moves: ReadonlyArray<{ robot: string; dir: string }>): MoveStep[] {
+  let robots: Robots = { ...puzzle.robots };
+  const steps: MoveStep[] = [];
+  for (const move of moves) {
+    const colour = move.robot as keyof Robots;
+    const from = robots[colour];
+    if (!from) break;
+    const dir = move.dir as Direction;
+    const to = slide(puzzle, robots, colour, dir);
+    if (!to) break;
+    const path = trajectory(puzzle, from, dir, colour);
+    robots = { ...robots, [colour]: to };
+    steps.push({
+      robot: ORDER.indexOf(colour),
+      direction: move.dir,
+      robots: ORDER.map((one) => robots[one] ?? null),
+      path,
+    });
+  }
+  return steps;
+}
+
+export interface MountedPuzzle {
+  board: HtmlBoard;
+  player: SolutionPlayer;
+}
+
+/** A board and its player over the same puzzle, ready to be handed a solution. */
+export function mountPuzzle(host: HTMLElement, playerHost: HTMLElement, puzzle: Puzzle): MountedPuzzle {
+  const mounted = new HtmlBoard(host, () => undefined);
+  const start = boardOf(puzzle);
+
+  mounted.setRobots(new ImageData(800, 800), start);
+  mounted.setShowPhoto(false);
+  mounted.setTarget(puzzle.target.cell, puzzle.target.robot ?? "any");
+  mounted.setMirrors(
+    puzzle.mirrors.map((mirror) => ({
+      x: mirror.cell.x,
+      y: mirror.cell.y,
+      left: mirror.lean === "left",
+      colour: mirror.robot ?? "black",
+    })),
+  );
+
+  const player = new SolutionPlayer(playerHost, mounted, () => start.robots);
+  return { board: mounted, player };
+}
+
+export type { Cell };

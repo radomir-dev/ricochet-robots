@@ -28,5 +28,8 @@
   "devDependencies": {
     "typescript": "^7.0.2",
     "vitest": "^5.1.2"
+  },
+  "dependencies": {
+    "ricochet-robots-core": "^0.1.0"
   }
 }

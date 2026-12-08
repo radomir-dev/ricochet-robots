@@ -40,7 +40,7 @@
     border-radius: 6px;
     padding: 1rem;
   }
-  canvas { display: block; width: 100%; height: auto; margin-top: 1.5rem; border: 1px solid var(--rule); border-radius: 6px; }
+  #board-host { margin-top: 1.5rem; }
   #status { color: var(--muted); margin: 1.5rem 0 0; }
   table { border-collapse: collapse; margin-top: 1rem; width: 100%; }
   td { padding: .35rem 0; border-top: 1px solid var(--rule); vertical-align: top; }
@@ -66,8 +66,16 @@
   <label for="photo">Photograph</label>
   <input id="photo" type="file" accept="image/*">
   <p id="status">ready</p>
-  <canvas id="preview" hidden></canvas>
+  <div id="board-host"></div>
   <section id="result"></section>
+  <div class="player" id="player" hidden>
+    <button class="player-reset" type="button" title="Back to the start"></button>
+    <button class="player-prev" type="button" title="Previous move"></button>
+    <button class="player-play" type="button" title="Play"></button>
+    <button class="player-next" type="button" title="Next move"></button>
+    <span class="player-count">0 / 0</span>
+    <ol class="player-steps"></ol>
+  </div>
 </main>
 <a class="mark author" href="https://radomir.dev/">author: radomir.dev</a>
 <a class="mark version" href="https://github.com/radomir-dev/ricochet-robots/releases/tag/v0.1.0">v0.1.0</a>

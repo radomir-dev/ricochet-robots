@@ -2,7 +2,7 @@ import type { SolveRequest, SolveResponse } from "ricochet-robots-solver/protoco
 import { parsePuzzle, type Puzzle } from "ricochet-robots-core";
 import "ricochet-robots-board/board.css";
 import "ricochet-robots-board/player.css";
-import { mountBoard, stepsOf, type MountedBoard } from "./board";
+import { mountPuzzle, stepsOf, type MountedPuzzle } from "ricochet-robots-board";
 import twoMoves from "../../../packages/bench/corpus/two-moves.json";
 import mirrorBounce from "../../../packages/bench/corpus/mirror-bounce.json";
 import openEast from "../../../packages/bench/corpus/open-east.json";
@@ -20,7 +20,7 @@ const result = document.querySelector<HTMLElement>("#result")!;
 const boardHost = document.querySelector<HTMLElement>("#board-host")!;
 const playerHost = document.querySelector<HTMLElement>("#player")!;
 
-let mounted: MountedBoard | null = null;
+let mounted: MountedPuzzle | null = null;
 
 for (const board of boards) select.add(new Option(`${board.id} — ${board.expected} moves`, board.id));
 select.addEventListener("change", () => show(boards.find((board) => board.id === select.value) ?? boards[0]));
@@ -91,7 +91,7 @@ function render(puzzle: Puzzle, answer: Extract<SolveResponse, { ok: true }>["an
 
   if (moves?.length && puzzle.width === 16 && puzzle.height === 16) {
     clearBoard();
-    const board = mountBoard(boardHost, playerHost, puzzle);
+    const board = mountPuzzle(boardHost, playerHost, puzzle);
     mounted = board;
     playerHost.hidden = false;
     board.player.setSolution({ moves: moves.length, steps: stepsOf(puzzle, moves) });
