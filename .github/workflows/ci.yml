@@ -41,10 +41,12 @@ jobs:
 
       - run: npm ci
 
-      # Built once here, so a first-run compile cannot eat an adapter's solve timeout.
-      - run: for engine in packages/adapters/engines/*/; do
-          [ -f "$engine/build.sh" ] && sh "$engine/build.sh" || true
-        done
+      # Built here, so a first-run compile cannot eat an adapter's solve timeout.
+      - name: Build the engines
+        run: |
+          for engine in packages/adapters/engines/*/; do
+            if [ -f "$engine/build.sh" ]; then sh "$engine/build.sh"; fi
+          done
 
       - run: npm run typecheck
 
