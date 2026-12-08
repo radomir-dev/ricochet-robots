@@ -9,6 +9,7 @@ import { SolutionPlayer, type Solution } from "ricochet-robots-board";
 import { openSymbolPicker, type SymbolChoice } from "./ui/symbolPicker";
 import { useCheckbox, useLocalStorage } from "./ui/userPrefs";
 import { scanPhoto, solveBoard } from "./browser/api";
+import { BUCKETS, bucketOf, DEPTHS, FOUR_ROBOTS, stem, type Bucket } from "./samples";
 import "./styles.css";
 
 interface Scan {
@@ -103,7 +104,26 @@ uploadInput.addEventListener("change", () => {
   if (picked) void startPhoto(picked);
 });
 
-void fillSamples();
+const cameraButton = required<HTMLLabelElement>("#camera-button");
+const pasteHint = required<HTMLParagraphElement>("#paste-hint");
+const samplesButton = required<HTMLButtonElement>("#samples-open");
+const samplesDialog = required<HTMLDialogElement>("#samples-dialog");
+const samplesGroups = required<HTMLDivElement>("#samples-groups");
+
+// A phone is the only thing that should offer the camera, and only if it has one. The paste
+// hint is the opposite: it means nothing on a touch screen.
+const touchScreen = window.matchMedia("(pointer: coarse)").matches;
+const hasCamera = Boolean(navigator.mediaDevices) && "getUserMedia" in navigator.mediaDevices;
+cameraButton.hidden = !(touchScreen && hasCamera);
+pasteHint.hidden = touchScreen;
+
+samplesButton.addEventListener("click", () => {
+  samplesDialog.showModal();
+  void fillSamples();
+});
+samplesDialog.addEventListener("click", (event) => {
+  if (event.target === samplesDialog) samplesDialog.close();
+});
 
 document.addEventListener("paste", (event) => {
   const files = Array.from(event.clipboardData?.files ?? []);
@@ -118,33 +138,81 @@ interface Sample {
   thumb?: string;
 }
 
-/** The photos the server already has, so a board can be tried without finding one. */
+let samplesFilled = false;
+
+/** The photos this page already has, gathered into how hard they are. */
 async function fillSamples(): Promise<void> {
-  const list = document.querySelector<HTMLUListElement>("#sample-list");
-  const section = document.querySelector<HTMLElement>("#samples");
-  if (!list || !section) return;
+  if (samplesFilled) return;
+  samplesFilled = true;
   try {
-    const samples = __STATIC__ ? await staticSamples() : await api<Sample[]>("/api/samples");
-    const usable = samples.filter((sample) => sample.file);
-    if (usable.length === 0) return;
-    for (const sample of usable) {
-      const item = document.createElement("li");
-      const button = document.createElement("button");
-      button.type = "button";
-      button.title = sample.file;
-      const image = document.createElement("img");
-      image.loading = "lazy";
-      image.alt = "";
-      image.src = __STATIC__ ? `samples/${sample.thumb ?? sample.file}` : `/api/image/${encodeURIComponent(sample.file)}?w=200`;
-      button.append(image);
-      button.addEventListener("click", () => void openSample(sample.file));
-      item.append(button);
-      list.append(item);
+    const samples = (__STATIC__ ? await staticSamples() : await api<Sample[]>("/api/samples")).filter((one) => one.file);
+    const groups = new Map<Bucket, Sample[]>();
+    for (const one of samples) {
+      const bucket = bucketOf(one.file);
+      groups.set(bucket, [...(groups.get(bucket) ?? []), one]);
     }
-    section.hidden = false;
-  } catch {
-    section.hidden = true;
+
+    for (const { id, title, note } of BUCKETS) {
+      const members = groups.get(id);
+      if (!members?.length) continue;
+      members.sort((a, b) => {
+        const left = DEPTHS[stem(a.file)] ?? Number.POSITIVE_INFINITY;
+        const right = DEPTHS[stem(b.file)] ?? Number.POSITIVE_INFINITY;
+        return left - right || a.file.localeCompare(b.file);
+      });
+
+      const section = document.createElement("section");
+      section.className = "samples-group";
+      const heading = document.createElement("h3");
+      heading.textContent = title;
+      const sub = document.createElement("span");
+      sub.className = "samples-note";
+      sub.textContent = note;
+      heading.append(sub);
+
+      const list = document.createElement("ul");
+      list.className = "samples-list";
+      for (const sample of members) list.append(sampleTile(sample));
+      section.append(heading, list);
+      samplesGroups.append(section);
+    }
+  } catch (error) {
+    samplesGroups.textContent = `samples could not be loaded: ${error instanceof Error ? error.message : String(error)}`;
   }
+}
+
+function sampleTile(sample: Sample): HTMLLIElement {
+  const item = document.createElement("li");
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "sample-tile";
+  button.title = sample.file;
+
+  const image = document.createElement("img");
+  image.loading = "lazy";
+  image.alt = "";
+  image.src = __STATIC__
+    ? `samples/${sample.thumb ?? sample.file}`
+    : `/api/image/${encodeURIComponent(sample.file)}?w=200`;
+
+  const depth = DEPTHS[stem(sample.file)];
+  const caption = document.createElement("span");
+  caption.className = "sample-caption";
+  caption.textContent = depth === undefined ? "unresolved" : `${depth} moves`;
+  if (FOUR_ROBOTS.has(stem(sample.file))) {
+    const badge = document.createElement("span");
+    badge.className = "sample-badge";
+    badge.textContent = "4 robots";
+    caption.append(badge);
+  }
+
+  button.append(image, caption);
+  button.addEventListener("click", () => {
+    samplesDialog.close();
+    void openSample(sample.file);
+  });
+  item.append(button);
+  return item;
 }
 
 async function staticSamples(): Promise<Sample[]> {

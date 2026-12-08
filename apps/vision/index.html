@@ -16,12 +16,15 @@
 
       <section class="source">
         <div class="pick">
-          <label class="button primary big" for="camera-input">Take a photo</label>
+          <label id="camera-button" class="button primary big" for="camera-input" hidden>Take a photo</label>
           <input id="camera-input" class="visually-hidden" type="file" accept="image/*" capture="environment" />
           <label class="button big" for="upload-input">Upload a photo</label>
           <input id="upload-input" class="visually-hidden" type="file" accept="image/*" />
+          <button id="samples-open" class="big" type="button">Try a sample</button>
         </div>
-        <p class="paste-hint">or paste a screenshot with <kbd>Ctrl</kbd>+<kbd>V</kbd></p>
+        <p id="paste-hint" class="paste-hint" hidden
+          >or paste a screenshot with <kbd>Ctrl</kbd>+<kbd>V</kbd></p
+        >
         <p id="photo-status" class="status"></p>
       </section>
 
@@ -57,10 +60,13 @@
         </p>
       </section>
 
-      <section id="samples" class="samples" hidden>
-        <h2 class="samples-title">Or try a sample</h2>
-        <ul id="sample-list" class="samples-list"></ul>
-      </section>
+      <dialog id="samples-dialog" class="samples-dialog" aria-labelledby="samples-title">
+        <header class="samples-head">
+          <h2 id="samples-title">Try a sample</h2>
+          <form method="dialog"><button class="samples-close" aria-label="Close">×</button></form>
+        </header>
+        <div id="samples-groups" class="samples-groups"></div>
+      </dialog>
     </main>
     <script type="module" src="/src/main.ts"></script>
   </body>
