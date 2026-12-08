@@ -10,7 +10,7 @@ import openNorth from "../../../packages/bench/corpus/open-north.json";
 import mirrorPairEast from "../../../packages/bench/corpus/hard/mirror-pair-east.json";
 import openEastQuad from "../../../packages/bench/corpus/quad/open-east-quad.json";
 
-const boards = [twoMoves, mirrorBounce, openEastQuad, openNorth, openEast, mirrorPairEast];
+const boards = [openEast, openEastQuad, openNorth, mirrorPairEast, twoMoves, mirrorBounce];
 
 const select = document.querySelector<HTMLSelectElement>("#board")!;
 const puzzleBox = document.querySelector<HTMLTextAreaElement>("#puzzle")!;
@@ -89,6 +89,12 @@ function render(puzzle: Puzzle, answer: Extract<SolveResponse, { ok: true }>["an
   ];
   result.append(table(rows));
 
+  if (moves?.length && (puzzle.width !== 16 || puzzle.height !== 16)) {
+    const note = document.createElement("p");
+    note.className = "credit";
+    note.textContent = `this board is ${puzzle.width} by ${puzzle.height}; the board is drawn at 16 by 16, so only the answer is shown`;
+    result.append(note);
+  }
   if (moves?.length && puzzle.width === 16 && puzzle.height === 16) {
     clearBoard();
     const board = mountPuzzle(boardHost, playerHost, puzzle);
