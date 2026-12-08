@@ -14,6 +14,7 @@ import "./styles.css";
 interface Scan {
   corners: Point[];
   autoCorners: Point[] | null;
+  link?: string | null;
   board: { hWalls: number[]; vWalls: number[]; robots: Board["robots"] };
   quarters: Array<{ id: string; color: string }>;
   centerSymbol: (CenterSymbol & { cell: Cell }) | null;
@@ -43,6 +44,7 @@ const showPhoto = required<HTMLInputElement>("#show-photo");
 const fixCorners = required<HTMLInputElement>("#fix-corners");
 const credit = required<HTMLParagraphElement>("#credit");
 const creditText = required<HTMLSpanElement>("#credit-text");
+const shareLink = required<HTMLAnchorElement>("#share-link");
 const playerHost = required<HTMLElement>("#player");
 const solving = required<HTMLSpanElement>(".spinner.solving");
 
@@ -278,6 +280,11 @@ function paintBoard(): void {
   view.setTarget(target?.cell ?? null, target?.colour ?? "any");
 }
 
+// His engine is the one that answers, so the credit names it and links to it.
+const CREDIT =
+  'Solution found with <a href="https://www.npmjs.com/package/ricochetrobots" target="_blank" rel="noopener">ricochetrobots</a> ' +
+  'by <a href="https://kevincox.ca/" target="_blank" rel="noopener">Kevin Cox</a> (Apache-2.0).';
+
 const CENTRE_SHAPE: Record<SymbolChoice["shape"], NonNullable<Scan["centerSymbol"]>["shape"]> = {
   circle: "moon",
   triangle: "triangle",
@@ -376,13 +383,14 @@ function setSolving(active: boolean): void {
 
 function applyResult(result: {
   solution: Solution | null;
+  link?: string | null;
   missing?: boolean;
-  answer?: { solver?: { name: string; author: string; licence: string; url: string } };
+  answer?: { solver?: unknown };
 }): void {
-  const solver = result.answer?.solver;
-  if (solver) creditText.textContent = `Solution found with ${solver.name} by ${solver.author} (${solver.licence}).`;
+  creditText.innerHTML = CREDIT;
   if (scan) {
     scan.solution = result.solution;
+    scan.link = result.link ?? scan.link;
   }
   const refused = (result.answer as { refused?: string } | undefined)?.refused;
   if (refused) boardStatus.textContent = `This board cannot be solved here: ${refused}.`;
@@ -404,6 +412,8 @@ function applySolution(solution: Solution | null): void {
   player.setSolution(solution);
   playerHost.hidden = !player.visible;
   credit.hidden = !solution;
+  shareLink.hidden = !scan?.link;
+  if (scan?.link) shareLink.href = scan.link;
 }
 
 function warpedImage(source: string): Promise<ImageData> {

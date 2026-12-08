@@ -13,6 +13,7 @@ import {
   locateTarget,
   parseBoardWithQuarters,
   rectify,
+  solverLink,
   warp,
   type BoardTarget,
   type CenterSymbol,
@@ -109,6 +110,7 @@ async function solve(request: SolveRequest) {
   const quarters = request.quarters
     .map((quarter) => QUARTERS.find((known) => known.id === quarter.id))
     .filter((quarter): quarter is Quarter => Boolean(quarter));
+  const link = solverLink({ ...request.board, robots: request.board.robots } as never, quarters, request.target);
   const board = parsePuzzle(puzzleOf(request, quarters));
 
   // He is the only engine this page ships: exact, and fast enough that a long solution is no
@@ -116,9 +118,10 @@ async function solve(request: SolveRequest) {
   const kevin = await solveWithKevin(board);
   if (!kevin) {
     const reason = refusal(board) ?? "the engine could not be loaded";
-    return { solution: null, missing: false, answer: { refused: reason } };
+    return { link, solution: null, missing: false, answer: { refused: reason } };
   }
   return {
+    link,
     solution: { moves: kevin.moves.length, steps: stepsOf(board, kevin.moves) },
     missing: false,
     answer: {

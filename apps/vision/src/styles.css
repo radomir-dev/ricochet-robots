@@ -401,6 +401,11 @@ button.primary,
   text-decoration: underline;
 }
 
+.credit .share-link {
+  margin-left: 6px;
+  white-space: nowrap;
+}
+
 .credit .external {
   width: 11px;
   height: 11px;
