@@ -4,7 +4,7 @@
  * The same code the server runs, on pixels the browser already has, so a photo never leaves
  * the machine.
  */
-import { parsePuzzle } from "ricochet-robots-core";
+import { isSolved, parsePuzzle } from "ricochet-robots-core";
 import { stepsOf } from "ricochet-robots-board";
 import { handle } from "ricochet-robots-solver/protocol";
 import {
@@ -23,6 +23,7 @@ import {
 } from "../cv/index";
 import { QUARTERS } from "../cv/quarters";
 import type { Board, RobotColor } from "../solver/boardState";
+import { solveWithKevin } from "./kevin";
 
 const WORK_SIZE = 800;
 
@@ -111,18 +112,45 @@ async function solve(request: SolveRequest) {
     .map((quarter) => QUARTERS.find((known) => known.id === quarter.id))
     .filter((quarter): quarter is Quarter => Boolean(quarter));
   const link = solverLink({ ...request.board, robots: request.board.robots } as never, quarters, request.target);
-  const puzzle = puzzleOf(request, quarters);
-  const response = await handle({ type: "solve", puzzle });
+  const board = parsePuzzle(puzzleOf(request, quarters));
+
+  // Kevin's engine answers these boards in milliseconds, where the A* search can run out of
+  // budget on a long solution; the portfolio is the fallback for anything he cannot represent.
+  const kevin = await solveWithKevin(board);
+  if (kevin && (kevin.moves.length > 0 || isSolved(board, board.robots))) {
+    return {
+      link,
+      solution: { moves: kevin.moves.length, steps: stepsOf(board, kevin.moves) },
+      missing: false,
+      answer: {
+        moves: kevin.moves,
+        states: kevin.states,
+        timeMs: kevin.timeMs,
+        complete: true,
+        solver: KEVIN,
+      },
+    };
+  }
+
+  const response = await handle({ type: "solve", puzzle: puzzleOf(request, quarters) });
   if (!response.ok) throw new Error(response.error);
   const answer = response.answer;
   if (!answer.moves?.length) return { link, solution: null, missing: false, answer };
   return {
     link,
-    solution: { moves: answer.moves.length, steps: stepsOf(parsePuzzle(puzzle), answer.moves) },
+    solution: { moves: answer.moves.length, steps: stepsOf(board, answer.moves) },
     missing: false,
     answer,
   };
 }
+
+const KEVIN = {
+  name: "ricochetrobots",
+  version: "0.1.1",
+  author: "Kevin Cox",
+  licence: "Apache-2.0",
+  url: "https://gitlab.com/kevincox/ricochetrobots",
+};
 
 function puzzleOf(request: SolveRequest, quarters: Quarter[]) {
   const target = request.target;

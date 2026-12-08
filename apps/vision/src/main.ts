@@ -410,16 +410,18 @@ function applyResult(result: {
     scan.link = result.link;
     scan.solution = result.solution;
   }
-  updateStatus(result.missing ?? false);
+  updateStatus(result.missing ?? false, result.solution === null && Boolean(result.answer));
   applySolution(result.solution);
 }
 
-function updateStatus(missing = false): void {
+function updateStatus(missing = false, exhausted = false): void {
   if (!board) return;
   const count = Object.values(robots).filter(Boolean).length;
   boardStatus.textContent = missing
     ? `${count} of 5 robots — drag the missing one onto the board.`
-    : `${count} of 5 robots · drag any of them to correct it.`;
+    : exhausted
+      ? "No answer found within the search budget — this board is too hard for the engine's limit."
+      : `${count} of 5 robots · drag any of them to correct it.`;
 }
 
 function applySolution(solution: Solution | null): void {

@@ -16,6 +16,11 @@ const worker = new Worker(new URL("./worker.ts", import.meta.url), { type: "modu
 const waiting = new Map<string, (response: Response) => void>();
 let nextId = 0;
 
+worker.onerror = (event) => {
+  for (const resolve of waiting.values()) resolve({ type: "result", id: "", ok: false, error: `worker: ${event.message}` });
+  waiting.clear();
+};
+
 worker.onmessage = (event: MessageEvent<Response>) => {
   const resolve = waiting.get(event.data.id);
   if (!resolve) return;

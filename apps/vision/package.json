@@ -48,6 +48,7 @@
   "dependencies": {
     "ricochet-robots-core": "^0.1.0",
     "ricochet-robots-solver": "^0.1.0",
-    "ricochet-robots-board": "^0.1.0"
+    "ricochet-robots-board": "^0.1.0",
+    "ricochetrobots": "^0.1.1"
   }
 }

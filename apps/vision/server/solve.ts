@@ -5,9 +5,6 @@ import type { Board } from "../src/solver/boardState";
 import { QUARTERS, type Quarter } from "../src/cv/quarters";
 import { boardMirrors, slidePath } from "../src/cv/mirrorPath";
 import type { Cell, Direction, RobotColor } from "../src/solver/boardState";
-import { readFileSync } from "node:fs";
-import path from "node:path";
-import { ROOT } from "./store";
 
 export interface SolveRequest {
   board: { hWalls: ArrayLike<number>; vWalls: ArrayLike<number>; robots: Board["robots"] };
@@ -66,12 +63,8 @@ function occupiedCells(state: Array<Cell | null>, from: Cell): Set<string> {
   return occupied;
 }
 
-function referenceWasm(): Buffer {
-  return readFileSync(path.join(ROOT, "vendor/ricochetrobots/ricochetrobots_bg.wasm"));
-}
-
 async function loadSolver(): Promise<void> {
-  if (!loaded) loaded = initReference(new Uint8Array(referenceWasm()));
+  if (!loaded) loaded = initReference();
   await loaded;
 }
 

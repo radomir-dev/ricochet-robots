@@ -1,4 +1,4 @@
-import init, { execute } from "../../vendor/ricochetrobots/ricochetrobots.js";
+import { execute } from "ricochetrobots";
 
 export interface ReferenceSolution {
   moves: number;
@@ -6,16 +6,8 @@ export interface ReferenceSolution {
   steps: Array<{ robot: number; direction: string }>;
 }
 
-let ready: Promise<unknown> | null = null;
-
-/**
- * Loads the vendored build once. The browser passes nothing and the module
- * fetches its own wasm; Node passes the bytes it read from disk.
- */
-export async function initReference(bytes?: BufferSource): Promise<void> {
-  if (!ready) ready = bytes ? init(bytes as never) : init();
-  await ready;
-}
+/** His package reads its own wasm at import time, so there is nothing left to initialise. */
+export async function initReference(): Promise<void> {}
 
 /**
  * Runs Kevin Cox's solver on a compact board string. It is the reference the
