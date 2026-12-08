@@ -37,20 +37,14 @@ const uploadInput = required<HTMLInputElement>("#upload-input");
 const photoCanvas = required<HTMLCanvasElement>("#photo");
 const photoPlaceholder = required<HTMLParagraphElement>("#photo-placeholder");
 const photoStatus = required<HTMLParagraphElement>("#photo-status");
-const photoActions = required<HTMLDivElement>("#photo-actions");
-const redoButton = required<HTMLButtonElement>("#redo");
-const toBoardButton = required<HTMLButtonElement>("#to-board");
-const boardStep = required<HTMLElement>("#step-board");
-const photoStep = required<HTMLElement>("#step-photo");
 const boardHost = required<HTMLDivElement>("#board");
 const boardStatus = required<HTMLParagraphElement>("#board-status");
 const showPhoto = required<HTMLInputElement>("#show-photo");
+const fixCorners = required<HTMLInputElement>("#fix-corners");
 const credit = required<HTMLParagraphElement>("#credit");
 const creditText = required<HTMLSpanElement>("#credit-text");
-const backButton = required<HTMLButtonElement>("#back");
 const playerHost = required<HTMLElement>("#player");
 const solving = required<HTMLSpanElement>(".spinner.solving");
-const hint = required<HTMLParagraphElement>("#hint");
 
 declare const __STATIC__: boolean;
 
@@ -180,11 +174,9 @@ async function decode(picked: File): Promise<ImageData> {
 }
 
 async function startPhoto(picked: File): Promise<void> {
-  boardStep.hidden = true;
-  photoStep.hidden = false;
-  hint.textContent = "Snap the board and get the shortest route.";
   player.setSolution(null);
   playerHost.hidden = true;
+  credit.hidden = true;
   const url = URL.createObjectURL(picked);
   const image = new Image();
   image.onload = async () => {
@@ -235,11 +227,14 @@ async function runScan(corners: Point[] | null): Promise<void> {
     scan = result;
     seedBoard(result);
     if (!corners && picker) picker.setCorners(result.corners);
-    photoActions.hidden = false;
-    toBoardButton.disabled = false;
+    boardImage = await warpedImage(result.warped);
+    paintBoard();
+    paintVisibility();
     const count = Object.values(result.board.robots).filter(Boolean).length;
     photoStatus.textContent = `Board found · ${count} of 5 robots · drag the corners if it looks off.`;
-    if (!photoStep.hidden) applySolution(result.solution);
+    updateStatus();
+    applySolution(result.solution);
+    if (!result.solution) void resolve();
   } catch (error) {
     photoStatus.textContent = `Scan failed: ${String(error)}`;
   }
@@ -267,20 +262,6 @@ function seedBoard(result: Scan): void {
   };
   robots = { ...result.board.robots };
 }
-
-toBoardButton.addEventListener("click", async () => {
-  if (!scan) return;
-  toBoardButton.disabled = true;
-  boardImage = await warpedImage(scan.warped);
-  paintBoard();
-  photoStep.hidden = true;
-  boardStep.hidden = false;
-  hint.textContent = "Drag a robot to fix it, or tap the centre to change its symbol.";
-  updateStatus();
-  applySolution(scan.solution);
-  // The server pre-solved the scan; without it the board step asks the worker itself.
-  if (!scan.solution) void resolve();
-});
 
 function paintBoard(): void {
   if (!scan || !board || !boardImage) return;
@@ -320,29 +301,27 @@ function chooseCentreSymbol(choice: SymbolChoice): void {
   void resolve();
 }
 
-backButton.addEventListener("click", () => {
-  boardStep.hidden = true;
-  photoStep.hidden = false;
-  toBoardButton.disabled = false;
-  hint.textContent = "Snap the board and get the shortest route.";
-});
-
-redoButton.addEventListener("click", () => {
-  photoActions.hidden = true;
-  photoStatus.textContent = "";
-  photoCanvas.hidden = true;
-  photoPlaceholder.hidden = false;
-  picker?.destroy();
-  picker = null;
-  file = null;
-  scan = null;
-});
+/**
+ * One view: the photo and the drawn board share a box. The photo shows while its corners are
+ * being corrected, the board shows otherwise, and picking a new photo never takes the controls
+ * away.
+ */
+function paintVisibility(): void {
+  const photoMode = fixCorners.checked && picker !== null;
+  photoCanvas.hidden = !photoMode;
+  boardHost.hidden = photoMode || !scan;
+  photoPlaceholder.hidden = Boolean(scan) || photoMode;
+}
 
 const showPhotoPref = useLocalStorage("show-photo", () => !window.matchMedia("(max-width: 900px)").matches);
 useCheckbox(showPhoto, showPhotoPref);
 view.setShowPhoto(showPhotoPref.get());
 showPhotoPref.subscribe((value) => {
   view.setShowPhoto(value);
+});
+fixCorners.addEventListener("change", () => {
+  if (fixCorners.checked && picker) picker.setCorners(picker.corners);
+  paintVisibility();
 });
 
 function onRobotMoved(): void {

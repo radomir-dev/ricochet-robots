@@ -296,23 +296,29 @@ button.primary,
   border: 0;
 }
 
-.wizard {
+.app {
   max-width: 720px;
   margin: 0 auto;
   padding: max(12px, env(safe-area-inset-top)) 12px calc(16px + env(safe-area-inset-bottom));
 }
 
-.wizard-head h1 {
+.app-head h1 {
   margin: 0;
   font-size: 20px;
 }
 
-.wizard-head .hint {
+.app-head .hint {
   margin: 4px 0 0;
 }
 
-.step {
+.source,
+.stage,
+.samples {
   margin-top: 16px;
+}
+
+.board-tools + .photo-box {
+  margin-top: 8px;
 }
 
 .pick {

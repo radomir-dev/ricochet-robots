@@ -8,13 +8,13 @@
     <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
   </head>
   <body>
-    <main class="wizard">
-      <header class="wizard-head">
+    <main class="app">
+      <header class="app-head">
         <h1>Ricochet Robots</h1>
-        <p id="hint" class="hint">Snap, upload, or paste a photo (Ctrl+V) to get the shortest route.</p>
+        <p id="hint" class="hint">Snap, upload or paste a photo (Ctrl+V) to get the shortest route.</p>
       </header>
 
-      <section id="step-photo" class="step">
+      <section class="source">
         <div class="pick">
           <label class="button primary big" for="camera-input">Take a photo</label>
           <input id="camera-input" class="visually-hidden" type="file" accept="image/*" capture="environment" />
@@ -22,30 +22,21 @@
           <input id="upload-input" class="visually-hidden" type="file" accept="image/*" />
         </div>
         <p class="paste-hint">or paste a screenshot with <kbd>Ctrl</kbd>+<kbd>V</kbd></p>
-        <div class="photo-box">
-          <p id="photo-placeholder" class="photo-placeholder">Your board will appear here</p>
-          <canvas id="photo" class="photo" hidden></canvas>
-        </div>
         <p id="photo-status" class="status"></p>
-        <section id="samples" hidden>
-          <h2 class="samples-title">Or try a sample</h2>
-          <ul id="sample-list" class="samples-list"></ul>
-        </section>
-        <div id="photo-actions" class="row" hidden>
-          <button id="redo" type="button">Choose another</button>
-          <button id="to-board" type="button" class="primary">Use this board</button>
-        </div>
       </section>
 
-      <section id="step-board" class="step" hidden>
+      <section class="stage">
         <div class="board-tools">
-          <button id="back" type="button">‹</button>
           <label class="toggle"><input id="show-photo" type="checkbox" /> Show photo</label>
+          <label class="toggle"><input id="fix-corners" type="checkbox" /> Fix corners</label>
         </div>
-        <div class="board-wrap">
-          <div id="board" class="board html-board"></div>
+        <div id="photo-box" class="photo-box">
+          <p id="photo-placeholder" class="photo-placeholder">Your board will appear here</p>
+          <canvas id="photo" class="photo" hidden></canvas>
+          <div id="board" class="board html-board" hidden></div>
         </div>
         <p id="board-status" class="status"></p>
+
         <section id="player" class="playback" hidden>
           <button class="player-reset" type="button" title="Back to the start"></button>
           <button class="player-prev" type="button" title="Previous move"></button>
@@ -55,9 +46,15 @@
           <span class="player-count hint">0 / 0</span>
           <ol class="steps player-steps"></ol>
         </section>
+
         <p id="credit" class="credit" hidden>
           <span id="credit-text"></span>
         </p>
+      </section>
+
+      <section id="samples" class="samples" hidden>
+        <h2 class="samples-title">Or try a sample</h2>
+        <ul id="sample-list" class="samples-list"></ul>
       </section>
     </main>
     <script type="module" src="/src/main.ts"></script>
