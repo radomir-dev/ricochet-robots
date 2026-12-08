@@ -93,7 +93,7 @@ export class HtmlBoard implements RobotSurface {
   private showParked = true;
   private showTargets = false;
   private moving: { colour: RobotColor; from: Cell; to: Cell; t: number } | null = null;
-  private parked = {} as Record<RobotColor, Cell>;
+  private parked: Partial<Record<RobotColor, Cell>> = {};
   private field: HTMLElement | null = null;
   private drag: { colour: RobotColor; from: Cell; moved: boolean; token: HTMLImageElement; parked: boolean } | null =
     null;
@@ -170,7 +170,7 @@ export class HtmlBoard implements RobotSurface {
     this.placks = { red: null, yellow: null, black: null, green: null, blue: null };
     this.plackTokens.clear();
     this.robotTokens.clear();
-    this.parked = {} as Record<RobotColor, Cell>;
+    this.parked = {};
     this.board = null;
     this.field = null;
     this.root.replaceChildren();
@@ -360,12 +360,13 @@ export class HtmlBoard implements RobotSurface {
       const placed = this.robots[colour];
       if (placed) used.add(`${placed.x},${placed.y}`);
     }
-    this.parked = {} as Record<RobotColor, Cell>;
+    this.parked = {};
     let column = 0;
     for (const colour of ROBOT_COLORS) {
       if (this.robots[colour]) continue;
       while (column < this.size && used.has(`${column},${this.size - 1}`)) column += 1;
-      const spot = { x: Math.min(column, this.size - 1), y: this.size - 1 };
+      if (column >= this.size) continue; // no room left on a small board: draw nothing rather than overlap
+      const spot = { x: column, y: this.size - 1 };
       used.add(`${spot.x},${spot.y}`);
       this.parked[colour] = spot;
       column += 1;
@@ -440,7 +441,13 @@ export class HtmlBoard implements RobotSurface {
     this.renderRobots();
   }
 
+  /** The physical board has a 2 by 2 hole in the middle; a smaller puzzle has playable cells there. */
+  private get hasHole(): boolean {
+    return this.size === SIZE;
+  }
+
   private inCentre(cell: Cell): boolean {
+    if (!this.hasHole) return false;
     const middle = this.size / 2;
     return (cell.x === middle - 1 || cell.x === middle) && (cell.y === middle - 1 || cell.y === middle);
   }
@@ -570,6 +577,7 @@ export class HtmlBoard implements RobotSurface {
     const layer = this.layer(this.layers.centres);
     if (!layer) return;
     layer.replaceChildren();
+    if (!this.hasHole) return;
     const middle = this.size / 2;
     const rect = this.cellRect({ x: middle - 1, y: middle - 1 });
     const right = this.axis(middle + 1);
