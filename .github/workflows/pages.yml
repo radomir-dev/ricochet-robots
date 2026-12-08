@@ -5,6 +5,8 @@ on:
     branches: [main]
     paths:
       - "apps/home/**"
+      - "apps/solver-site/**"
+      - "packages/**"
       - ".github/workflows/pages.yml"
   workflow_dispatch:
 
@@ -25,10 +27,32 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
-      - run: node apps/home/build.mjs
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Build the landing page
+        run: node apps/home/build.mjs
+
+      - name: Build the solver
+        run: npm run build -w ricochet-robots-solver-site
+        env:
+          SITE_BASE: /ricochet-robots/solver/
+
+      - name: Assemble the site
+        run: |
+          mkdir -p site
+          cp -r apps/home/dist/. site/
+          mkdir -p site/solver
+          cp -r apps/solver-site/dist/. site/solver/
+
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: apps/home/dist
+          path: site
       - id: deployment
         uses: actions/deploy-pages@v4

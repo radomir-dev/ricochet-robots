@@ -1,0 +1,19 @@
+{
+  "compilerOptions": {
+    "target": "ES2023",
+    "lib": ["ES2023", "DOM", "DOM.Iterable", "WebWorker"],
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "strict": true,
+    "noEmit": true,
+    "skipLibCheck": true,
+    "types": [],
+    "paths": {
+      "ricochet-robots-core": ["../../packages/core/src/index.ts"],
+      "ricochet-robots-solver": ["../../packages/solver/src/index.ts"],
+      "ricochet-robots-solver/worker": ["../../packages/solver/src/worker.ts"],
+      "ricochet-robots-solver/protocol": ["../../packages/solver/src/protocol.ts"]
+    }
+  },
+  "include": ["src", "vite.config.ts"]
+}

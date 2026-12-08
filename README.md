@@ -25,6 +25,8 @@ npm test
 | Path | What it is |
 | --- | --- |
 | `apps/vision` | Photograph to puzzle: detects robots, walls, mirrors and the target |
+| `apps/solver-site` | The solver in a browser, in a worker |
+| `apps/home` | The landing page |
 
 ## Sharing rules
 
