@@ -3,9 +3,20 @@ import { defineConfig } from "vite";
 import { VitePWA } from "vite-plugin-pwa";
 
 const staticSite = process.env.VISION_STATIC === "1";
+const board = new URL("../../packages/board/src", import.meta.url).pathname;
+const core = new URL("../../packages/core/src", import.meta.url).pathname;
 
 export default defineConfig({
   base: "./",
+  // The packages are read from source here, so editing one hot-reloads instead of needing a build.
+  resolve: {
+    alias: [
+      { find: /^ricochet-robots-board\/board\.css$/, replacement: `${board}/board.css` },
+      { find: /^ricochet-robots-board\/player\.css$/, replacement: `${board}/player.css` },
+      { find: /^ricochet-robots-board$/, replacement: `${board}/index.ts` },
+      { find: /^ricochet-robots-core$/, replacement: `${core}/index.ts` },
+    ],
+  },
   plugins: [
     ...(process.env.HTTPS ? [basicSsl()] : []),
     ...(staticSite ? [] : [VitePWA({

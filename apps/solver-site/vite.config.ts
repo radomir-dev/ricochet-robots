@@ -4,6 +4,7 @@ import { defineConfig } from "vite";
 
 const solvers = new URL("../../packages/solver/src", import.meta.url).pathname;
 const core = new URL("../../packages/core/src", import.meta.url).pathname;
+const board = new URL("../../packages/board/src", import.meta.url).pathname;
 const { version } = JSON.parse(readFileSync(new URL("../../packages/core/package.json", import.meta.url), "utf8"));
 
 export default defineConfig({
@@ -18,6 +19,9 @@ export default defineConfig({
       { find: /^ricochet-robots-solver\/protocol$/, replacement: `${solvers}/protocol.ts` },
       { find: /^ricochet-robots-solver$/, replacement: `${solvers}/index.ts` },
       { find: /^ricochet-robots-core$/, replacement: `${core}/index.ts` },
+      { find: /^ricochet-robots-board\/board\.css$/, replacement: `${board}/board.css` },
+      { find: /^ricochet-robots-board\/player\.css$/, replacement: `${board}/player.css` },
+      { find: /^ricochet-robots-board$/, replacement: `${board}/index.ts` },
     ],
   },
   build: { target: "es2022" },

@@ -11,6 +11,17 @@ npm install
 npm test
 ```
 
+## Development
+
+Two dev servers, on ports of their own so they cannot collide with another project:
+
+1. `npm run dev:vision` — the photo app at <http://localhost:5183>, with its API on 5185. `PORT=…` and `VITE_PORT=…` move them.
+2. `npm run dev:solver` — the solver page at <http://localhost:5184>.
+
+Both read the packages from `src`, so editing `packages/core` or `packages/board` hot-reloads. Only `packages/solver`'s worker and the apps' own builds need a `vite` restart.
+
+Nothing is deployed on save; pushing to `main` builds the site.
+
 ## Packages
 
 | Path | Name | What it is |
