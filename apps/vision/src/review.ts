@@ -688,29 +688,10 @@ pickLinkButton.addEventListener("click", () => {
     });
 });
 
+// Ask for Ctrl+V rather than reading the clipboard: the browser shows a permission prompt for
+// read(), and the paste event needs none.
 pickPasteButton.addEventListener("click", () => {
-  const clipboard = navigator.clipboard as Clipboard & { read?: () => Promise<ClipboardItem[]> };
-  if (!clipboard.read) {
-    saveStatus.textContent = "Press Ctrl+V to paste";
-    return;
-  }
-  saveStatus.textContent = "Reading the clipboard…";
-  void clipboard
-    .read()
-    .then(async (items) => {
-      const item = items.find((candidate) => candidate.types.some((type) => type.startsWith("image/")));
-      const type = item?.types.find((candidate) => candidate.startsWith("image/"));
-      if (!item || !type) {
-        saveStatus.textContent = "No image in the clipboard";
-        return;
-      }
-      const blob = await item.getType(type);
-      saveStatus.textContent = "";
-      await addImage(blob);
-    })
-    .catch(() => {
-      saveStatus.textContent = "Press Ctrl+V to paste";
-    });
+  saveStatus.textContent = "Press Ctrl+V to paste";
 });
 
 document.addEventListener("paste", (event) => {

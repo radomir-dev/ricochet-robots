@@ -325,6 +325,20 @@ button.primary,
   grid-template-columns: 1fr;
 }
 
+.paste-hint {
+  margin: 10px 0 0;
+  color: var(--muted);
+  font-size: 0.875rem;
+  text-align: center;
+}
+
+.paste-hint kbd {
+  font: inherit;
+  border: 1px solid rgba(148, 163, 184, 0.35);
+  border-radius: 4px;
+  padding: 0 4px;
+}
+
 .button.big {
   min-height: 56px;
   font-size: 1rem;
