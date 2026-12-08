@@ -25,9 +25,10 @@ export function stepsOf(puzzle: Puzzle, moves: ReadonlyArray<{ robot: string; di
     const colour = move.robot as keyof Robots;
     const from = robots[colour];
     if (!from) break;
-    const path = passage(puzzle, robots, colour, move.dir as Direction);
-    if (path.length === 0) break;
-    const to = path[path.length - 1];
+    const crossed = passage(puzzle, robots, colour, move.dir as Direction);
+    if (crossed.length === 0) break;
+    const to = crossed[crossed.length - 1];
+    const path = [from, ...crossed]; // the player interpolates from path[0], so it starts where the piece stands
     robots = { ...robots, [colour]: to };
     steps.push({
       robot: ORDER.indexOf(colour),

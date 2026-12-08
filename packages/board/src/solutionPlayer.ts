@@ -6,6 +6,7 @@ export interface MoveStep {
   robot: number;
   direction: string;
   robots: Array<Cell | null>;
+  /** Every cell the piece occupies during the move, the cell it starts on first. */
   path?: Cell[];
 }
 

@@ -38,13 +38,15 @@ describe("the steps the player animates", () => {
     expect(steps).toHaveLength(2);
 
     const afterFirst = slide(puzzle, puzzle.robots, "red", "E");
+    expect(steps[0].path?.[0]).toEqual(puzzle.robots.red);
     expect(steps[0].path?.[steps[0].path.length - 1]).toEqual(afterFirst);
     expect(steps[0].robots[1]).toEqual(afterFirst);
 
     const second = puzzle.robots.blue;
     const afterSecond = slide(puzzle, { ...puzzle.robots, red: afterFirst! }, "blue", "N")!;
     expect(steps[1].path?.[steps[1].path.length - 1]).toEqual(afterSecond);
-    expect(steps[1].path?.[0]).toEqual({ x: second!.x, y: second!.y - 1 });
+    expect(steps[1].path?.[0]).toEqual(second);
+    expect(steps[1].path?.[1]).toEqual({ x: second!.x, y: second!.y - 1 });
   });
 
   it("stops at the first move the rules cannot play instead of inventing one", () => {
