@@ -42,7 +42,7 @@ export function boardTargets(quarters: readonly Quarter[]): BoardTarget[] {
 }
 
 export function solverLink(board: Board, quarters: readonly Quarter[], target?: BoardTarget | null): string | null {
-  if (ROBOT_COLORS.some((color) => board.robots[color] === null)) return null;
+  if (ROBOT_COLORS.some((color) => !board.robots[color])) return null;
 
   const bytes: number[] = [SIZE, SIZE];
 

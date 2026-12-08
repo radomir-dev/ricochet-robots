@@ -403,10 +403,14 @@ fixCorners.addEventListener("change", () => {
    in the sealed centre. It is a what-if, so it is off until asked for. */
 fourRobots.addEventListener("change", () => {
   if (!scan || !board) return;
-  board.robots.black = fourRobots.checked ? null : scan.board.robots.black;
-  robots = { ...board.robots };
+  // Remove the key rather than null it: the board parks any robot it is given as absent, and a
+  // parked black would sit in the row along the bottom as if it were still in the game.
+  const next: Partial<Record<RobotColor, Cell | null>> = { ...board.robots };
+  if (fourRobots.checked) delete next.black;
+  else if (scan.board.robots.black) next.black = scan.board.robots.black;
+  board.robots = next as unknown as Board["robots"];
+  robots = { ...next } as unknown as Board["robots"];
   paintBoard();
-  view.setRobotsOnly(robots);
   updateStatus();
   void resolve();
 });

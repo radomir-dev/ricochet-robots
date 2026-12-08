@@ -66,7 +66,9 @@ console.log(`${files.length} photos, ${kept.length} unique, ${files.length - kep
 
 function collect() {
   const out = [];
-  for (const dir of ["board-games", "custom"]) {
+  // Only the committed photos: `custom` holds whatever was uploaded on this machine, and those
+  // are not ours to publish.
+  for (const dir of ["board-games"]) {
     const path = join(samples, dir);
     if (!existsSync(path)) continue;
     for (const entry of readdirSync(path).toSorted()) {

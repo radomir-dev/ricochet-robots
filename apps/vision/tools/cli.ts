@@ -12,83 +12,73 @@
  */
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { basename, extname, join } from "node:path";
-import { scanImage, type ScanResult } from "../server/scan";
-import { solveBoard } from "../server/solve";
-import { QUARTERS } from "../src/cv/quarters";
+import { parsePuzzle } from "ricochet-robots-core";
+import { recogniseImage, type ScanResult } from "../server/scan";
+import { QUARTERS, type Quarter } from "../src/cv/quarters";
+import { solverLink } from "../src/cv/shareLink";
+import { puzzleOf } from "../src/browser/puzzle";
 import type { Board } from "../src/solver/boardState";
+import { refusal, solveWithKevin } from "./kevin";
 
-const COLOURS = ["black", "red", "green", "yellow", "blue"];
 const IMAGE = /\.(jpe?g|png|heic|webp)$/i;
 
-interface Recognised {
-  file: string;
-  board: ScanResult["board"];
-  quarters: ScanResult["quarters"];
-  centerSymbol: ScanResult["centerSymbol"];
-  mirrors: ScanResult["mirrors"];
-  targets: ScanResult["targets"];
-  chosen: number;
-  corners: ScanResult["corners"];
-}
+type Recognised = Omit<ScanResult, "link" | "solution" | "warped">;
 
 interface Route {
   depth: number;
   moves: string[];
   link: string | null;
   states?: number;
+  refused?: string;
 }
 
 async function recognise(path: string): Promise<Recognised> {
-  const scan = await scanImage(path);
-  return {
-    file: basename(path),
-    board: scan.board,
-    quarters: scan.quarters,
-    centerSymbol: scan.centerSymbol,
-    mirrors: scan.mirrors,
-    targets: scan.targets,
-    chosen: scan.chosen,
-    corners: scan.corners,
-  };
+  return recogniseImage(path);
 }
 
-function route(link: string | null, solution: unknown): Route {
-  const { moves = 0, steps = [], visitedStates } = (solution ?? {}) as {
-    moves?: number;
-    steps?: Array<{ robot: number; direction: string }>;
-    visitedStates?: number;
-  };
-  return {
-    depth: moves,
-    moves: steps.map((step) => `${COLOURS[step.robot] ?? step.robot} ${step.direction}`),
-    link,
-    states: visitedStates,
-  };
-}
-
-/** `solve` on a board printed by `recognise`. */
-async function solveBoardFile(path: string): Promise<Route> {
-  const saved = JSON.parse(readFileSync(path, "utf8")) as Recognised;
-  const quarters = saved.quarters
+function quartersOf(saved: Recognised): Quarter[] {
+  return saved.quarters
     .map((quarter) => QUARTERS.find((known) => known.id === quarter.id))
-    .filter((quarter): quarter is (typeof QUARTERS)[number] => Boolean(quarter));
-  const board = {
-    hWalls: Uint16Array.from(saved.board.hWalls),
-    vWalls: Uint16Array.from(saved.board.vWalls),
-    robots: saved.board.robots as Board["robots"],
-  };
-  const solved = (await solveBoard({
-    board,
+    .filter((quarter): quarter is Quarter => Boolean(quarter));
+}
+
+function solveRecognised(saved: Recognised): Route {
+  const quarters = quartersOf(saved);
+  const target = saved.targets[saved.chosen];
+  const puzzle = parsePuzzle(
+    puzzleOf(
+      {
+        board: { hWalls: saved.board.hWalls, vWalls: saved.board.vWalls, robots: saved.board.robots as Board["robots"] },
+        quarters: saved.quarters,
+        target,
+      },
+      quarters,
+    ),
+  );
+  const link = solverLink(
+    { hWalls: Uint16Array.from(saved.board.hWalls), vWalls: Uint16Array.from(saved.board.vWalls), robots: saved.board.robots as Board["robots"] },
     quarters,
-    target: saved.targets[saved.chosen],
-  })) as { link: string | null; solution: unknown };
-  return route(solved.link, solved.solution);
+    target,
+  );
+
+  const refused = refusal(puzzle);
+  if (refused) return { depth: -1, moves: [], link, refused };
+
+  const answer = solveWithKevin(puzzle);
+  if (!answer) return { depth: -1, moves: [], link, refused: "the engine returned nothing" };
+  return {
+    depth: answer.moves.length,
+    moves: answer.moves.map((move) => `${move.robot} ${move.dir}`),
+    link,
+    states: answer.states,
+  };
 }
 
 async function solveFile(path: string): Promise<Route> {
-  if (extname(path).toLowerCase() === ".json") return solveBoardFile(path);
-  const scan = await scanImage(path);
-  return route(scan.link, scan.solution);
+  if (extname(path).toLowerCase() === ".json") {
+    return solveRecognised(JSON.parse(readFileSync(path, "utf8")) as Recognised);
+  }
+  return solveRecognised(await recognise(path));
 }
 
 function imagesIn(folder: string): string[] {
@@ -119,7 +109,7 @@ async function main(argv: string[]): Promise<number> {
 
   if (command === "recognise") {
     if (!target) usage();
-    const board = await recognise(target);
+    const board = { file: basename(target), ...(await recognise(target)) };
     console.log(json ? JSON.stringify(board, null, 2) : summarise(board));
     return 0;
   }
@@ -132,7 +122,7 @@ async function main(argv: string[]): Promise<number> {
       return 0;
     }
     if (result.depth < 0) {
-      console.log(`${basename(target)}: no solution found`);
+      console.log(`${basename(target)}: no solution (${result.refused ?? "unknown reason"})`);
       return 1;
     }
     console.log(`${basename(target)}: ${result.depth} moves`);
@@ -144,13 +134,14 @@ async function main(argv: string[]): Promise<number> {
   if (command === "depths") {
     if (!target) usage();
     for (const path of imagesIn(target)) {
+      const name = basename(path, extname(path));
       try {
-        const scan = await scanImage(path);
-        const result = route(scan.link, scan.solution);
+        const scan = await recognise(path);
         const robots = Object.values(scan.board.robots).filter(Boolean).length;
-        console.log(`${basename(path, extname(path))}\t${result.depth < 0 ? "unresolved" : result.depth}\t${robots}`);
+        const result = solveRecognised(scan);
+        console.log(`${name}\t${result.depth < 0 ? `unresolved: ${result.refused}` : result.depth}\t${robots}`);
       } catch (error) {
-        console.log(`${basename(path, extname(path))}\tunresolved: ${error instanceof Error ? error.message : String(error)}`);
+        console.log(`${name}\tunresolved: ${error instanceof Error ? error.message : String(error)}\t0`);
       }
     }
     return 0;
@@ -160,16 +151,17 @@ async function main(argv: string[]): Promise<number> {
   return 2;
 }
 
-function summarise(board: Recognised): string {
+function summarise(board: Recognised & { file: string }): string {
   const robots = Object.entries(board.board.robots)
     .filter(([, cell]) => cell)
     .map(([colour, cell]) => `${colour} (${cell!.x},${cell!.y})`)
     .join(", ");
+  const pick = board.targets[board.chosen];
   return [
     `board: 16x16, corners ${board.corners.map(({ x, y }) => `${x},${y}`).join(" ")}`,
     `robots: ${robots}`,
     `mirrors: ${board.mirrors.length}`,
-    `target: ${board.targets[board.chosen]?.label ?? "unknown"} at ${board.targets[board.chosen]?.cell.x},${board.targets[board.chosen]?.cell.y}`,
+    `target: ${pick?.label ?? "unknown"} at ${pick?.cell.x},${pick?.cell.y}`,
   ].join("\n");
 }
 

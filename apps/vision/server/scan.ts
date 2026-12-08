@@ -27,7 +27,11 @@ interface Rectangle {
   y: number;
 }
 
-export async function scanImage(imagePath: string, corners?: Point[] | null): Promise<ScanResult> {
+/**
+ * The recognition half, without solving. The command line uses it to read a board and then hand
+ * it to an engine that can also represent four-robot boards, which the share link cannot.
+ */
+export async function recogniseImage(imagePath: string, corners?: Point[] | null): Promise<Omit<ScanResult, "link" | "solution">> {
   const source = await decode(imagePath);
   const autoCorners = detectBoardCorners(source);
   const quad = chooseQuad(corners, autoCorners, source);
@@ -44,12 +48,6 @@ export async function scanImage(imagePath: string, corners?: Point[] | null): Pr
   );
   const chosen = targetIndex(targets, found);
 
-  const solved = (await solveBoard({
-    board: parsed.board,
-    quarters: parsed.quarters,
-    target: targets[chosen],
-  })) as { link: string | null; solution: unknown };
-
   return {
     mirrors: [...boardMirrors(parsed.quarters).values()].map((mirror) => ({
       x: mirror.cell.x,
@@ -57,8 +55,6 @@ export async function scanImage(imagePath: string, corners?: Point[] | null): Pr
       left: mirror.left,
       colour: mirror.colour,
     })),
-    link: solved.link,
-    solution: solved.solution,
     corners: quad.map(({ x, y }) => ({ x: Math.round(x), y: Math.round(y) })),
     autoCorners: autoCorners?.map(({ x, y }) => ({ x: Math.round(x), y: Math.round(y) })) ?? null,
     board: {
@@ -74,6 +70,16 @@ export async function scanImage(imagePath: string, corners?: Point[] | null): Pr
     chosen,
     warped: await toPng(even),
   };
+}
+
+export async function scanImage(imagePath: string, corners?: Point[] | null): Promise<ScanResult> {
+  const recognised = await recogniseImage(imagePath, corners);
+  const solved = (await solveBoard({
+    board: recognised.board,
+    quarters: recognised.quarters,
+    target: recognised.targets[recognised.chosen],
+  })) as { link: string | null; solution: unknown };
+  return { ...recognised, link: solved.link, solution: solved.solution };
 }
 
 export interface ScanResult {
