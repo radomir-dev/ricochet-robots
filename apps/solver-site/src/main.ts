@@ -24,6 +24,8 @@ const solveButton = document.querySelector<HTMLButtonElement>("#solve")!;
 const status = document.querySelector<HTMLParagraphElement>("#status")!;
 const result = document.querySelector<HTMLElement>("#result")!;
 const boardHost = document.querySelector<HTMLElement>("#board-host")!;
+const solutionBox = document.querySelector<HTMLElement>("#solution")!;
+const solutionDetails = document.querySelector<HTMLDetailsElement>("#solution-details")!;
 const playerHost = document.querySelector<HTMLElement>("#player")!;
 
 let view: HtmlBoard | null = null;
@@ -74,6 +76,7 @@ function show(board: (typeof boards)[number]) {
   puzzleBox.value = JSON.stringify(board, null, 2);
   status.textContent = "ready";
   result.replaceChildren();
+  clearSolution();
   clearBoard();
   preview(parsePuzzle(board));
 }
@@ -82,6 +85,11 @@ function show(board: (typeof boards)[number]) {
 function preview(puzzle: Puzzle): void {
   if (puzzle.width !== puzzle.height) return;
   view = mountBoard(boardHost, puzzle);
+}
+
+function clearSolution(): void {
+  solutionBox.textContent = "";
+  solutionDetails.hidden = true;
 }
 
 function clearBoard(): void {
@@ -113,6 +121,13 @@ function render(puzzle: Puzzle, answer: Extract<SolveResponse, { ok: true }>["an
   }
 
   result.append(credit(solver.url));
+
+  solutionBox.textContent = JSON.stringify(
+    { solver: solver.name, depth, complete, verdict, moves, timeMs: Math.round(answer.timeMs ?? 0) },
+    null,
+    2,
+  );
+  solutionDetails.hidden = false;
 }
 
 function table(rows: Array<[string, string]>): HTMLTableElement {

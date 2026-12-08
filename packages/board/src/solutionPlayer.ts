@@ -113,7 +113,8 @@ export class SolutionPlayer {
       item.append(`${index + 1}. `, swatch, name, " ", arrow);
       item.addEventListener("click", () => {
         this.stop();
-        void this.goTo(index, false);
+        // A step means the board after that move, so clicking row N lands on N completed moves.
+        void this.goTo(index + 1, false);
       });
       this.list.append(item);
     });
@@ -178,7 +179,7 @@ export class SolutionPlayer {
   private commit(index: number): void {
     this.index = Math.min(Math.max(index, 0), this.steps.length);
     this.label.textContent = `${this.index} / ${this.steps.length}`;
-    // index counts completed moves, so the move just played is the one before it.
+    // index counts completed moves, so the highlighted row is the move that produced this board.
     Array.from(this.list.children).forEach((item, i) => item.classList.toggle("active", i === this.index - 1));
     const active = this.list.children[this.index - 1] as HTMLElement | undefined;
     active?.scrollIntoView({ block: "nearest" });

@@ -20,17 +20,22 @@
   }
   * { box-sizing: border-box; }
   body {
-    margin: 0 auto;
-    padding: 4rem 1.5rem 6rem;
-    max-width: 46rem;
+    margin: 0;
     background: var(--bg);
     color: var(--fg);
-    font: 16px/1.6 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    font: 15px/1.6 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   }
   a { color: var(--accent); text-underline-offset: 2px; }
-  h1 { font-size: 2rem; line-height: 1.15; margin: 0 0 .35rem; letter-spacing: -.02em; }
-  .lede { color: var(--muted); margin: 0 0 2rem; }
-  label { display: block; font-size: .8rem; text-transform: uppercase; letter-spacing: .09em; color: var(--muted); margin: 1.5rem 0 .4rem; }
+  h1 { font-size: 1.6rem; line-height: 1.15; margin: 0 0 .3rem; letter-spacing: -.02em; }
+  .lede { color: var(--muted); font-size: .9rem; margin: 0 0 1.75rem; }
+  label, summary {
+    display: block;
+    font-size: .72rem;
+    text-transform: uppercase;
+    letter-spacing: .09em;
+    color: var(--muted);
+  }
+  label { margin: 0 0 .4rem; }
   select, textarea, button {
     width: 100%;
     font: inherit;
@@ -40,51 +45,94 @@
     border-radius: 6px;
     padding: .5rem .65rem;
   }
-  textarea { min-height: 11rem; font: 12px/1.5 ui-monospace, "SF Mono", Menlo, monospace; }
-  button { margin-top: 1rem; cursor: pointer; border-color: var(--accent); color: var(--accent); }
+  textarea, pre { font: 12px/1.5 ui-monospace, "SF Mono", Menlo, monospace; }
+  textarea { min-height: 9rem; resize: vertical; }
+  pre { margin: .5rem 0 0; max-height: 16rem; overflow: auto; color: var(--muted); }
+  button { cursor: pointer; border-color: var(--accent); color: var(--accent); }
   button:disabled { opacity: .5; cursor: default; }
-  #status { color: var(--muted); margin: 1.5rem 0 0; }
-  table { border-collapse: collapse; margin-top: 1rem; width: 100%; }
-  td { padding: .35rem 0; border-top: 1px solid var(--rule); vertical-align: top; }
-  td:first-child { color: var(--muted); width: 8rem; }
-  ol { margin: 1rem 0 0; padding-left: 1.5rem; font: 13px/1.8 ui-monospace, "SF Mono", Menlo, monospace; }
-  .credit { color: var(--muted); font-size: .85rem; margin-top: 1rem; }
+  #solve { margin-top: 1rem; }
+  #status { color: var(--muted); margin: .9rem 0 0; font-size: .9rem; }
+  table { border-collapse: collapse; margin-top: .75rem; width: 100%; font-size: .9rem; }
+  td { padding: .3rem 0; border-top: 1px solid var(--rule); vertical-align: top; }
+  td:first-child { color: var(--muted); width: 6.5rem; }
+  .credit { color: var(--muted); font-size: .8rem; margin-top: .75rem; word-break: break-word; }
+  details { margin-top: 1.25rem; }
+  summary { cursor: pointer; }
+
+  .page {
+    display: grid;
+    grid-template-columns: minmax(19rem, 23rem) minmax(0, 1fr);
+    gap: 2.5rem;
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: 2.5rem 1.5rem 4rem;
+  }
+  .panel { display: flex; flex-direction: column; min-width: 0; }
+  .stage {
+    position: sticky;
+    top: 1.5rem;
+    align-self: start;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: .5rem;
+    min-width: 0;
+  }
+  #board-host { width: min(100%, 78vh); }
+  #player { width: min(100%, 78vh); }
+
   .source { position: fixed; top: .9rem; right: 1rem; width: 2.25rem; height: 2.25rem; display: grid; place-items: center; border-radius: 50%; color: var(--muted); }
   .source:hover { color: var(--fg); }
   .source svg { width: 1.25rem; height: 1.25rem; fill: currentColor; }
-  .mark { position: fixed; bottom: .75rem; font: 11px/1.4 ui-monospace, "SF Mono", Menlo, monospace; color: var(--muted); opacity: .7; text-decoration: none; }
+  .mark { position: fixed; bottom: .5rem; font: 11px/1.4 ui-monospace, "SF Mono", Menlo, monospace; color: var(--muted); opacity: .7; text-decoration: none; }
   .mark:hover { opacity: 1; }
   .mark.author { right: 1rem; }
   .mark.version { left: 1rem; }
+
+  @media (max-width: 820px) {
+    .page { grid-template-columns: 1fr; gap: 1.5rem; padding-top: 1.5rem; }
+    .stage { position: static; order: -1; }
+    #board-host, #player { width: min(100%, 32rem); }
+  }
 </style>
 </head>
 <body>
 <a class="source" id="source" target="_blank" rel="noopener" aria-label="Source on GitHub">
   <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>
 </a>
-<main>
-  <h1>Solver</h1>
-  <p class="lede">Pick a board, or paste a puzzle, and the engine runs in a worker. Every answer is replayed by a referee before it is shown.</p>
+<main class="page">
+  <section class="panel">
+    <h1>Solver</h1>
+    <p class="lede">Pick a board, or paste a puzzle. The engine runs in a worker, and every answer is replayed by a referee before it is shown.</p>
 
-  <label for="board">Board</label>
-  <select id="board"></select>
+    <label for="board">Board</label>
+    <select id="board"></select>
 
-  <div id="board-host"></div>
-  <button id="solve">Solve</button>
-  <p id="status">ready</p>
-  <section id="result"></section>
-  <details class="puzzle">
-    <summary>Puzzle JSON</summary>
-    <textarea id="puzzle" spellcheck="false"></textarea>
-  </details>
-  <div class="player" id="player" hidden>
-    <button class="player-reset" type="button" title="Back to the start"></button>
-    <button class="player-prev" type="button" title="Previous move"></button>
-    <button class="player-play" type="button" title="Play"></button>
-    <button class="player-next" type="button" title="Next move"></button>
-    <span class="player-count">0 / 0</span>
-    <ol class="player-steps"></ol>
-  </div>
+    <button id="solve">Solve</button>
+    <p id="status">ready</p>
+    <section id="result"></section>
+
+    <details>
+      <summary>Puzzle JSON</summary>
+      <textarea id="puzzle" spellcheck="false"></textarea>
+    </details>
+    <details id="solution-details" hidden>
+      <summary>Solution JSON</summary>
+      <pre id="solution"></pre>
+    </details>
+  </section>
+
+  <section class="stage">
+    <div id="board-host"></div>
+    <div class="player" id="player" hidden>
+      <button class="player-reset" type="button" title="Back to the start"></button>
+      <button class="player-prev" type="button" title="Previous move"></button>
+      <button class="player-play" type="button" title="Play"></button>
+      <button class="player-next" type="button" title="Next move"></button>
+      <span class="player-count">0 / 0</span>
+      <ol class="player-steps"></ol>
+    </div>
+  </section>
 </main>
 <a class="mark author" href="https://radomir.dev/">author: radomir.dev</a>
 <a class="mark version" href="#">v0.0.0</a>
