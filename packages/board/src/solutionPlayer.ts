@@ -181,8 +181,6 @@ export class SolutionPlayer {
     this.label.textContent = `${this.index} / ${this.steps.length}`;
     // index counts completed moves, so the highlighted row is the move that produced this board.
     Array.from(this.list.children).forEach((item, i) => item.classList.toggle("active", i === this.index - 1));
-    const active = this.list.children[this.index - 1] as HTMLElement | undefined;
-    active?.scrollIntoView({ block: "nearest" });
   }
 
   private render(index: number): void {
