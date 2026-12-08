@@ -36,6 +36,9 @@ jobs:
 
       - run: npm ci
 
+      - name: Build the packages
+        run: npm run build
+
       - name: Build the landing page
         run: node apps/home/build.mjs
 
