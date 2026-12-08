@@ -104,6 +104,8 @@ uploadInput.addEventListener("change", () => {
   if (picked) void startPhoto(picked);
 });
 
+void fillSamples();
+
 document.addEventListener("paste", (event) => {
   const files = Array.from(event.clipboardData?.files ?? []);
   const image = files.find((item) => item.type.startsWith("image/")) ?? files[0];
@@ -111,6 +113,50 @@ document.addEventListener("paste", (event) => {
   event.preventDefault();
   void startPhoto(image);
 });
+
+interface Sample {
+  file: string;
+}
+
+/** The photos the server already has, so a board can be tried without finding one. */
+async function fillSamples(): Promise<void> {
+  const list = document.querySelector<HTMLUListElement>("#sample-list");
+  const section = document.querySelector<HTMLElement>("#samples");
+  if (!list || !section) return;
+  try {
+    const samples = await api<Sample[]>("/api/samples");
+    const usable = samples.filter((sample) => sample.file);
+    if (usable.length === 0) return;
+    for (const sample of usable) {
+      const item = document.createElement("li");
+      const button = document.createElement("button");
+      button.type = "button";
+      button.title = sample.file;
+      const image = document.createElement("img");
+      image.loading = "lazy";
+      image.alt = "";
+      image.src = `/api/image/${encodeURIComponent(sample.file)}?w=200`;
+      button.append(image);
+      button.addEventListener("click", () => void openSample(sample.file));
+      item.append(button);
+      list.append(item);
+    }
+    section.hidden = false;
+  } catch {
+    section.hidden = true;
+  }
+}
+
+async function openSample(file: string): Promise<void> {
+  try {
+    const response = await fetch(`/api/image/${encodeURIComponent(file)}`);
+    if (!response.ok) throw new Error(await response.text());
+    const blob = await response.blob();
+    await startPhoto(new File([blob], file, { type: blob.type || "image/jpeg" }));
+  } catch (error) {
+    photoStatus.textContent = `that sample could not be opened: ${error instanceof Error ? error.message : String(error)}`;
+  }
+}
 
 async function startPhoto(picked: File): Promise<void> {
   boardStep.hidden = true;

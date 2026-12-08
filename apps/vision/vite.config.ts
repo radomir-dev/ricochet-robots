@@ -37,7 +37,7 @@ export default defineConfig({
     })]),
   ],
   server: {
-    proxy: { "/api": "http://localhost:5175" },
+    proxy: { "/api": process.env.API_TARGET ?? "http://localhost:5175" },
   },
   build: {
     rollupOptions: {

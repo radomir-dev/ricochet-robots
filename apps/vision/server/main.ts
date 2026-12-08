@@ -1,4 +1,5 @@
 import "./imageData";
+import sharp from "sharp";
 import { createReadStream } from "node:fs";
 import { stat } from "node:fs/promises";
 import { createServer } from "node:http";
@@ -43,7 +44,10 @@ async function handle(req: Req, res: Res): Promise<void> {
   const url = new URL(req.url ?? "/", "http://localhost");
   const route = url.pathname;
 
-  if (route.startsWith(IMAGE_PREFIX)) return sendImage(decodeURIComponent(route.slice(IMAGE_PREFIX.length)), res);
+  if (route.startsWith(IMAGE_PREFIX)) {
+    const width = Number(url.searchParams.get("w") ?? 0);
+    return sendImage(decodeURIComponent(route.slice(IMAGE_PREFIX.length)), res, width);
+  }
 
   const matched = ROUTES.find((entry) => entry.path === route && entry.method === req.method);
   if (matched) return matched.run(req, res, url);
@@ -100,10 +104,17 @@ async function upload(
   json(res, { file: name });
 }
 
-async function sendImage(name: string, res: import("node:http").ServerResponse): Promise<void> {
+async function sendImage(name: string, res: import("node:http").ServerResponse, width = 0): Promise<void> {
   if (!isImageName(name)) return fail(res, 400, "bad name");
   const file = await imageFile(name);
   if (!file) return fail(res, 404, "missing image");
+  if (width > 0) {
+    // The gallery shows dozens of photos at once, so it gets small copies and the full one only on click.
+    const thumb = await sharp(file).resize({ width: Math.min(width, 800) }).jpeg({ quality: 70 }).toBuffer();
+    res.setHeader("Content-Type", "image/jpeg");
+    res.setHeader("Cache-Control", "no-store");
+    return void res.end(thumb);
+  }
   sendFile(file, res);
 }
 
