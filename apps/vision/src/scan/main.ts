@@ -21,6 +21,7 @@ import type { RobotColor } from "../solver/boardState";
 const WORK_SIZE = 800;
 
 const picker = document.querySelector<HTMLInputElement>("#photo")!;
+const showPhoto = document.querySelector<HTMLInputElement>("#show-photo")!;
 const status = document.querySelector<HTMLParagraphElement>("#status")!;
 const photoCanvas = document.querySelector<HTMLCanvasElement>("#photo-canvas")!;
 const boardHost = document.querySelector<HTMLElement>("#board-host")!;
@@ -41,9 +42,21 @@ let corners: CornerPicker | null = null;
 let photoSource: ImageData | null = null;
 let timer = 0;
 
-picker.addEventListener("change", async () => {
+picker.addEventListener("change", () => {
   const file = picker.files?.[0];
+  if (file) void loadPhoto(file);
+});
+
+/** A screenshot on the clipboard goes through the same path as a chosen file. */
+document.addEventListener("paste", (event) => {
+  const item = [...(event.clipboardData?.items ?? [])].find((entry) => entry.type.startsWith("image/"));
+  const file = item?.getAsFile();
   if (!file) return;
+  event.preventDefault();
+  void loadPhoto(file);
+});
+
+async function loadPhoto(file: File): Promise<void> {
   status.textContent = "reading the photo…";
   clearScan();
   try {
@@ -63,7 +76,7 @@ picker.addEventListener("change", async () => {
   } catch (error) {
     status.textContent = `failed: ${error instanceof Error ? error.message : String(error)}`;
   }
-});
+}
 
 function onCornersMoved(): void {
   window.clearTimeout(timer);
@@ -95,7 +108,7 @@ function scan(quad: Point[]): void {
   playerHost.hidden = true;
   current = { image: photoSource, board: view, player, targets, chosen: at, puzzle: puzzleOf(parsed, targets[at]) };
 
-  view.setShowPhoto(false);
+  view.setShowPhoto(showPhoto.checked);
   view.setShowCoords(false);
   view.setTargets(
     targets.map((mark) => ({ ...mark, shape: mark.label === "vortex" ? "vortex" : mark.label.split(" ")[1] })),
@@ -249,6 +262,8 @@ async function decode(file: File): Promise<ImageData> {
   context.drawImage(bitmap, 0, 0);
   return context.getImageData(0, 0, bitmap.width, bitmap.height);
 }
+
+showPhoto.addEventListener("change", () => current?.board.setShowPhoto(showPhoto.checked));
 
 const worker = new Worker(new URL("./worker.ts", import.meta.url), { type: "module" });
 const waiting = new Map<string, (response: SolveResponse) => void>();
