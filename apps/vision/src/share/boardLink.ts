@@ -1,11 +1,14 @@
 /**
  * A board in a URL fragment, so a link opens the same board without the photo.
  *
- * Only what cannot be derived is stored: walls, robots, which quarter sits where, the centre
- * symbol and the chosen target. The mirrors and the seventy target marks are printed on the
- * quarters, so they come back from the quarter ids.
+ * Only what cannot be derived is stored. Every official board is four stock quarter tiles, and
+ * the walls, the mirrors and the seventy target marks are all printed on those tiles, so the
+ * four tile ids are the whole board — sixteen tiles fit in one nibble each, two bytes for all four.
+ *
+ * Version 1 stored the walls as well; the decoder still reads it, so links already shared keep
+ * working. They are only a hundred characters longer.
  */
-import { QUARTERS, type Quarter } from "../cv/quarters";
+import { QUARTERS, applyQuarter, type QuadrantSlot, type Quarter } from "../cv/quarters";
 import { boardMirrors } from "../cv/mirrorPath";
 import { boardTargets } from "../cv/shareLink";
 import type { CenterSymbol } from "../cv/centerSymbol";
@@ -13,8 +16,16 @@ import type { Board, Cell, RobotColor } from "../solver/boardState";
 
 const COLOURS: RobotColor[] = ["black", "red", "green", "yellow", "blue"];
 const SHAPES = ["moon", "triangle", "star", "planet", "vortex"] as const;
+/** The glyphs the tiles print, in the names the centre marker uses. */
+const GLYPHS: Record<string, (typeof SHAPES)[number]> = {
+  circle: "moon",
+  triangle: "triangle",
+  hex: "star",
+  square: "planet",
+};
 const SIZE = 16;
-const VERSION = 1;
+const VERSION = 2;
+const LEGACY = 1;
 
 export interface BoardState {
   hWalls: number[];
@@ -27,20 +38,16 @@ export interface BoardState {
 
 export function encodeBoard(state: BoardState): string {
   const bytes: number[] = [VERSION];
-  for (const row of state.hWalls) pushWord(bytes, row);
-  for (const col of state.vWalls) pushWord(bytes, col);
+
+  // Four tiles, five bits each (sixteen tiles plus "empty"), so twenty bits over three bytes.
+  const tiles = Array.from({ length: 4 }, (_, slot) => slotOf(state.quarters[slot]?.id));
+  const packed = tiles[0]! | (tiles[1]! << 5) | (tiles[2]! << 10) | (tiles[3]! << 15);
+  bytes.push(packed & 0xff, (packed >> 8) & 0xff, (packed >> 16) & 0xff);
+
   for (const colour of COLOURS) bytes.push(position(state.robots[colour]));
 
-  for (let slot = 0; slot < 4; slot++) {
-    const quarter = state.quarters[slot];
-    bytes.push(quarter ? slotOf(quarter.id) : 0xff);
-  }
-
-  const symbol = state.centerSymbol;
-  bytes.push(symbol ? SHAPES.indexOf(symbol.shape as (typeof SHAPES)[number]) + 1 : 0);
-  bytes.push(symbol ? colourOf(symbol.color) : 0xff);
-  bytes.push(symbol ? position(symbol.cell) : 0xff);
-  bytes.push(state.chosen);
+  const target = state.chosen >= 0 ? boardTargets(quartersOf(state))[state.chosen] : undefined;
+  bytes.push(target ? position(target.cell) : 0xff, target ? colourOf(target.colour) : 0xff);
 
   return base64url(bytes);
 }
@@ -48,38 +55,70 @@ export function encodeBoard(state: BoardState): string {
 export function decodeBoard(text: string): BoardState | null {
   try {
     const bytes = fromBase64url(text);
+    if (bytes[0] === LEGACY) return decodeLegacy(bytes);
     if (bytes[0] !== VERSION) return null;
 
-    let at = 1;
-    const hWalls = Array.from({ length: SIZE + 1 }, () => readWord(bytes, (at += 2) - 2));
-    const vWalls = Array.from({ length: SIZE + 1 }, () => readWord(bytes, (at += 2) - 2));
-
-    const robots: Board["robots"] = { black: null, red: null, green: null, yellow: null, blue: null };
-    for (const colour of COLOURS) robots[colour] = cellAt(bytes[at++]!);
-
+    const packed = bytes[1]! | (bytes[2]! << 8) | (bytes[3]! << 16);
     const quarters: Array<{ id: string; color: string }> = [];
     for (let slot = 0; slot < 4; slot++) {
-      const index = bytes[at++]!;
-      const quarter = index === 0xff ? undefined : QUARTERS[index];
+      const index = (packed >> (slot * 5)) & 0x1f;
+      const quarter = index >= QUARTERS.length ? undefined : QUARTERS[index];
       if (quarter) quarters.push({ id: quarter.id, color: quarter.color });
     }
 
-    const shape = bytes[at++]!;
-    const symbolColour = bytes[at++]!;
-    const symbolCell = bytes[at++]!;
-    const centre =
-      shape > 0 && symbolCell !== 0xff
-        ? {
-            shape: SHAPES[shape - 1]!,
-            color: symbolColour === 0xff ? "vortex" : (COLOURS[symbolColour] ?? "vortex"),
-            cell: cellAt(symbolCell)!,
-          }
-        : null;
+    const robots: Board["robots"] = { black: null, red: null, green: null, yellow: null, blue: null };
+    for (let slot = 0; slot < COLOURS.length; slot++) robots[COLOURS[slot]!] = cellAt(bytes[4 + slot]!);
 
-    return { hWalls, vWalls, robots, quarters, centerSymbol: centre as BoardState["centerSymbol"], chosen: bytes[at] ?? 0 };
+    const target = cellAt(bytes[9]!);
+    const colour = bytes[10] === 0xff ? "any" : (COLOURS[bytes[10]!] ?? "any");
+    const quartersOfBoard = quartersOf({ quarters, centerSymbol: null, chosen: 0 } as BoardState);
+    const targets = boardTargets(quartersOfBoard);
+    const chosen = target
+      ? Math.max(0, targets.findIndex((mark) => mark.cell.x === target.x && mark.cell.y === target.y && mark.colour === colour))
+      : 0;
+
+    return {
+      hWalls: wallsOf(quartersOfBoard).hWalls,
+      vWalls: wallsOf(quartersOfBoard).vWalls,
+      robots,
+      quarters,
+      centerSymbol: symbolOf(targets[chosen]),
+      chosen,
+    };
   } catch {
     return null;
   }
+}
+
+/** Version 1 carried the walls and the centre symbol; kept so old links still open. */
+function decodeLegacy(bytes: number[]): BoardState {
+  let at = 1;
+  const hWalls = Array.from({ length: SIZE + 1 }, () => readWord(bytes, (at += 2) - 2));
+  const vWalls = Array.from({ length: SIZE + 1 }, () => readWord(bytes, (at += 2) - 2));
+
+  const robots: Board["robots"] = { black: null, red: null, green: null, yellow: null, blue: null };
+  for (const colour of COLOURS) robots[colour] = cellAt(bytes[at++]!);
+
+  const quarters: Array<{ id: string; color: string }> = [];
+  for (let slot = 0; slot < 4; slot++) {
+    const index = bytes[at++]!;
+    const quarter = index === 0xff ? undefined : QUARTERS[index];
+    if (quarter) quarters.push({ id: quarter.id, color: quarter.color });
+  }
+
+  const shape = bytes[at++]!;
+  const symbolColour = bytes[at++]!;
+  const symbolCell = bytes[at++]!;
+  const centre =
+    shape > 0 && symbolCell !== 0xff
+      ? {
+          shape: SHAPES[shape - 1]!,
+          color: symbolColour === 0xff ? "vortex" : (COLOURS[symbolColour] ?? "vortex"),
+          cell: cellAt(symbolCell)!,
+        }
+      : null;
+
+  return { hWalls, vWalls, robots, quarters, centerSymbol: centre as BoardState["centerSymbol"], chosen: bytes[at] ?? 0 };
 }
 
 /** The same board as a scan would have produced, minus the photograph. */
@@ -89,9 +128,7 @@ export function scanOf(state: BoardState): {
   mirrors: Array<{ x: number; y: number; left: boolean; colour: RobotColor }>;
   targets: ReturnType<typeof boardTargets>;
 } {
-  const quarters = state.quarters
-    .map((quarter) => QUARTERS.find((known) => known.id === quarter.id))
-    .filter((quarter): quarter is Quarter => Boolean(quarter));
+  const quarters = quartersOf(state);
 
   return {
     board: { hWalls: state.hWalls, vWalls: state.vWalls, robots: state.robots },
@@ -106,12 +143,38 @@ export function scanOf(state: BoardState): {
   };
 }
 
-function slotOf(id: string): number {
-  return QUARTERS.findIndex((quarter) => quarter.id === id);
+function quartersOf(state: Pick<BoardState, "quarters">): Quarter[] {
+  return state.quarters
+    .map((quarter) => QUARTERS.find((known) => known.id === quarter.id))
+    .filter((quarter): quarter is Quarter => Boolean(quarter));
+}
+
+/** Every wall on the board is printed on a tile, so the four ids rebuild all of them. */
+function wallsOf(quarters: Quarter[]): { hWalls: number[]; vWalls: number[] } {
+  const board: Board = { hWalls: new Uint16Array(SIZE + 1), vWalls: new Uint16Array(SIZE + 1), robots: {} as Board["robots"] };
+  quarters.forEach((quarter, slot) => applyQuarter(board, quarter, slot as QuadrantSlot));
+  return { hWalls: Array.from(board.hWalls), vWalls: Array.from(board.vWalls) };
+}
+
+/** The marker the scanner would have drawn on that target, rebuilt from its label. */
+function symbolOf(target: ReturnType<typeof boardTargets>[number] | undefined): BoardState["centerSymbol"] {
+  if (!target) return null;
+  const glyph = target.label === "vortex" ? "vortex" : target.label.split(" ")[1];
+  return {
+    shape: (glyph === "vortex" ? "vortex" : (GLYPHS[glyph ?? ""] ?? "planet")) as CenterSymbol["shape"],
+    color: (target.colour === "any" || target.colour === "black" ? "vortex" : target.colour) as CenterSymbol["color"],
+    cell: target.cell,
+  };
+}
+
+function slotOf(id: string | undefined): number {
+  if (!id) return 0x1f;
+  const index = QUARTERS.findIndex((quarter) => quarter.id === id);
+  return index < 0 ? 0x1f : index;
 }
 
 function colourOf(colour: string): number {
-  if (colour === "vortex") return 0xff;
+  if (colour === "any") return 0xff;
   const index = COLOURS.indexOf(colour as RobotColor);
   return index < 0 ? 0xff : index;
 }
@@ -121,12 +184,8 @@ function position(cell: Cell | null | undefined): number {
 }
 
 function cellAt(byte: number): Cell | null {
-  if (byte === 0xff) return null;
+  if (byte === 0xff || byte === undefined) return null;
   return { x: byte % SIZE, y: Math.floor(byte / SIZE) };
-}
-
-function pushWord(bytes: number[], value: number): void {
-  bytes.push(value & 0xff, (value >> 8) & 0xff);
 }
 
 function readWord(bytes: number[], at: number): number {

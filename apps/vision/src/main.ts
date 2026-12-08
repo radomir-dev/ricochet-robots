@@ -49,7 +49,8 @@ const credit = required<HTMLParagraphElement>("#credit");
 const creditText = required<HTMLSpanElement>("#credit-text");
 const shareLink = required<HTMLAnchorElement>("#share-link");
 const playerHost = required<HTMLElement>("#player");
-const solving = required<HTMLSpanElement>(".spinner.solving");
+const solvingNote = required<HTMLParagraphElement>(".solving-note");
+const stepsList = required<HTMLOListElement>(".player-steps");
 
 declare const __STATIC__: boolean;
 
@@ -613,8 +614,8 @@ async function resolve(): Promise<void> {
 }
 
 function setSolving(active: boolean): void {
-  solving.hidden = !active;
-  playerHost.classList.toggle("solving", active);
+  solvingNote.hidden = !active;
+  stepsList.hidden = active;
   playerHost.hidden = !active && !player.visible;
 }
 
