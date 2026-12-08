@@ -1,0 +1,51 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            packages/adapters/engines/lireer-rust/target
+            packages/adapters/engines/*/vendor
+          key: engines-${{ hashFiles('packages/adapters/engines/*/build.sh') }}
+
+      - run: npm ci
+
+      # Built once here, so a first-run compile cannot eat an adapter's solve timeout.
+      - run: for engine in packages/adapters/engines/*/; do
+          [ -f "$engine/build.sh" ] && sh "$engine/build.sh" || true
+        done
+
+      - run: npm run typecheck
+
+      - run: npm test
