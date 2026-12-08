@@ -62,12 +62,44 @@ async function api(): Promise<KevinApi | null> {
   return pending;
 }
 
-/** Null when the board is one his engine cannot represent. */
+const CENTRE: Cell[] = [
+  { x: 7, y: 7 },
+  { x: 8, y: 7 },
+  { x: 7, y: 8 },
+  { x: 8, y: 8 },
+];
+
+/**
+ * A board with four robots can be handed to his five-robot engine only if the spare has
+ * somewhere to stand where it can neither move nor be reached: the centre 2 by 2 is a sealed
+ * box on the real board, walled on all sides and internally as well. Anywhere else the spare
+ * is a live obstacle and the answer is no longer the four-robot one.
+ */
+export function spareCell(puzzle: Puzzle): Cell | null {
+  return (
+    CENTRE.find((cell) => {
+      if (!enclosed(puzzle, cell)) return false;
+      if (puzzle.target.cell.x === cell.x && puzzle.target.cell.y === cell.y) return false;
+      return !Object.values(puzzle.robots).some((piece) => piece && piece.x === cell.x && piece.y === cell.y);
+    }) ?? null
+  );
+}
+
+function enclosed(puzzle: Puzzle, { x, y }: Cell): boolean {
+  const north = (((puzzle.hWalls[y] ?? 0) >> x) & 1) === 1;
+  const south = (((puzzle.hWalls[y + 1] ?? 0) >> x) & 1) === 1;
+  const west = (((puzzle.vWalls[x] ?? 0) >> y) & 1) === 1;
+  const east = (((puzzle.vWalls[x + 1] ?? 0) >> y) & 1) === 1;
+  return north && south && west && east;
+}
+
+/** Null when the board is one his engine cannot represent exactly. */
 export function refuses(puzzle: Puzzle): boolean {
-  const robots = Object.keys(puzzle.robots).length;
   if (puzzle.width > SIZE || puzzle.height > SIZE) return true;
-  if (robots > 5) return true;
-  return robots < 5 && puzzle.width === SIZE && puzzle.height === SIZE;
+  const missing = COLOURS.filter((colour) => !puzzle.robots[colour]).length;
+  if (missing > 1) return true;
+  if (missing === 1) return spareCell(puzzle) === null;
+  return false;
 }
 
 export async function solveWithKevin(puzzle: Puzzle): Promise<KevinAnswer | null> {
@@ -75,14 +107,15 @@ export async function solveWithKevin(puzzle: Puzzle): Promise<KevinAnswer | null
   const loaded = await api();
   if (!loaded) return null;
 
+  const spare = spareCell(puzzle) ?? { x: SIZE - 1, y: SIZE - 1 };
   const started = performance.now();
-  const { Solve } = loaded.execute({ Solve: build(loaded, puzzle).to_compact() });
+  const { Solve } = loaded.execute({ Solve: build(loaded, puzzle, spare).to_compact() });
   const steps = Solve.steps ?? [];
   const moves = steps.map((step) => ({ robot: COLOURS[step.robot], dir: step.direction }));
   return { moves, states: Solve.visited_states, timeMs: performance.now() - started };
 }
 
-function build({ Game }: KevinApi, puzzle: Puzzle): Game {
+function build({ Game }: KevinApi, puzzle: Puzzle, spare: Cell): Game {
   const game = Game.default();
   const inside = (x: number, y: number) => x < puzzle.width && y < puzzle.height;
 
@@ -105,7 +138,6 @@ function build({ Game }: KevinApi, puzzle: Puzzle): Game {
   const absent = COLOURS.find((colour) => !puzzle.robots[colour]) ?? "black";
   for (const mirror of puzzle.mirrors) game.set_mirror(mirror.cell, mirror.lean === "left", COLOURS.indexOf(mirror.robot ?? absent));
 
-  const spare = { x: SIZE - 1, y: SIZE - 1 };
   for (const [index, colour] of COLOURS.entries()) game.set_robot(index, puzzle.robots[colour] ?? spare);
 
   game.target = {
