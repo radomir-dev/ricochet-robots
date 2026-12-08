@@ -9,6 +9,7 @@ import { SolutionPlayer, type Solution } from "ricochet-robots-board";
 import { openSymbolPicker, type SymbolChoice } from "./ui/symbolPicker";
 import { useCheckbox, useLocalStorage } from "./ui/userPrefs";
 import { scanPhoto, solveBoard } from "./browser/api";
+import { decodeBoard, encodeBoard, scanOf, type BoardState } from "./share/boardLink";
 import { BUCKETS, bucketOf, DEPTHS, FOUR_ROBOTS, stem, type Bucket } from "./samples";
 import "./styles.css";
 
@@ -41,9 +42,9 @@ const photoPlaceholder = required<HTMLParagraphElement>("#photo-placeholder");
 const photoStatus = required<HTMLParagraphElement>("#photo-status");
 const boardHost = required<HTMLDivElement>("#board");
 const showPhoto = required<HTMLInputElement>("#show-photo");
-const tidyBox = required<HTMLInputElement>("#tidy");
 const fixCorners = required<HTMLInputElement>("#fix-corners");
 const fourRobots = required<HTMLInputElement>("#four-robots");
+const copyLinkButton = required<HTMLButtonElement>("#copy-link");
 const credit = required<HTMLParagraphElement>("#credit");
 const creditText = required<HTMLSpanElement>("#credit-text");
 const shareLink = required<HTMLAnchorElement>("#share-link");
@@ -54,6 +55,10 @@ declare const __STATIC__: boolean;
 
 let file: string | null = null;
 let photo: ImageData | null = null;
+/** The sample photo this view opened, so a link can point at it again. */
+let linkedSample: string | null = null;
+/** True while the page is applying its own hash, so it does not write it back. */
+let applyingLink = false;
 let scan: Scan | null = null;
 let picker: CornerPicker | null = null;
 let board: Board | null = null;
@@ -224,12 +229,13 @@ async function staticSamples(): Promise<Sample[]> {
 }
 
 async function openSample(file: string): Promise<void> {
+  linkedSample = stem(file);
   try {
     const source = __STATIC__ ? file : `/api/image/${encodeURIComponent(file)}`;
     const response = await fetch(source);
     if (!response.ok) throw new Error(await response.text());
     const blob = await response.blob();
-    await startPhoto(new File([blob], file, { type: blob.type || "image/jpeg" }));
+    await startPhoto(new File([blob], file, { type: blob.type || "image/jpeg" }), true);
   } catch (error) {
     photoStatus.textContent = `that sample could not be opened: ${error instanceof Error ? error.message : String(error)}`;
   }
@@ -244,7 +250,8 @@ async function decode(picked: File): Promise<ImageData> {
   return canvas.getContext("2d")!.getImageData(0, 0, bitmap.width, bitmap.height);
 }
 
-async function startPhoto(picked: File): Promise<void> {
+async function startPhoto(picked: File, fromSample = false): Promise<void> {
+  if (!fromSample) linkedSample = null;
   player.setSolution(null);
   playerHost.hidden = true;
   credit.hidden = true;
@@ -303,7 +310,9 @@ async function runScan(corners: Point[] | null): Promise<void> {
     paintVisibility();
     updateStatus();
     applySolution(result.solution);
+    photosAvailable(true);
     if (!result.solution) void resolve();
+    writeHash();
   } catch (error) {
     photoStatus.textContent = `Scan failed: ${String(error)}`;
   }
@@ -330,7 +339,7 @@ function seedBoard(result: Scan): void {
     robots: result.board.robots,
   };
   robots = { ...result.board.robots };
-  fourRobots.checked = false;
+  if (!applyingLink) fourRobots.checked = false;
 }
 
 function paintBoard(): void {
@@ -393,14 +402,8 @@ useCheckbox(showPhoto, showPhotoPref);
 view.setShowPhoto(showPhotoPref.get());
 showPhotoPref.subscribe((value) => {
   view.setShowPhoto(value);
+  writeHash();
 });
-const tidyPref = useLocalStorage("tidy", () => true);
-useCheckbox(tidyBox, tidyPref);
-tidyPref.subscribe(() => {
-  solveCache.clear();
-  void resolve();
-});
-
 fixCorners.addEventListener("change", () => {
   if (fixCorners.checked && picker) picker.setCorners(picker.corners);
   paintVisibility();
@@ -410,6 +413,7 @@ fixCorners.addEventListener("change", () => {
 /* A board can be tried with four robots: the black one comes off, and his engine parks the spare
    in the sealed centre. It is a what-if, so it is off until asked for. */
 fourRobots.addEventListener("change", () => {
+  writeHash();
   if (!scan || !board) return;
   // Remove the key rather than null it: the board parks any robot it is given as absent, and a
   // parked black would sit in the row along the bottom as if it were still in the game.
@@ -424,11 +428,138 @@ fourRobots.addEventListener("change", () => {
 });
 
 function onRobotMoved(): void {
+  writeHash();
   const picked = view.getRobots();
   player.stop();
   robots = picked as typeof robots;
   view.setRobotsOnly(picked);
   void resolve();
+}
+
+/**
+ * Deep links live in the fragment: `#sample=<stem>` for one of ours, `#b=<board>` for a board
+ * read somewhere else, and `v=<bits>` for the toggles. A fragment is never sent to the server,
+ * so Pages' trailing-slash redirects cannot eat it.
+ */
+function writeHash(): void {
+  if (applyingLink || !scan) return;
+  const bits = `${Number(showPhotoPref.get())}${Number(fourRobots.checked)}`;
+  const at = linkedSample
+    ? `sample=${encodeURIComponent(linkedSample)}`
+    : `b=${encodeBoard(snapshotOf())}`;
+  const hash = `#${at}&v=${bits}`;
+  if (location.hash === hash) return;
+  history.replaceState(null, "", `${location.pathname}${location.search}${hash}`);
+}
+
+function snapshotOf(): BoardState {
+  return {
+    hWalls: Array.from(scan!.board.hWalls),
+    vWalls: Array.from(scan!.board.vWalls),
+    robots,
+    quarters: scan!.quarters as Array<{ id: string; color: string }>,
+    centerSymbol: scan!.centerSymbol,
+    chosen: scan!.chosen,
+  };
+}
+
+/** A board with no photo behind it: the photo toggles grey out until a photo arrives. */
+function photosAvailable(has: boolean): void {
+  showPhoto.disabled = !has;
+  fixCorners.disabled = !has;
+  if (!has) {
+    showPhoto.checked = false;
+    view.setShowPhoto(false);
+    fixCorners.checked = false;
+  }
+}
+
+function openSnapshot(state: BoardState): void {
+  const parts = scanOf(state);
+  scan = {
+    corners: [],
+    autoCorners: null,
+    link: null,
+    board: parts.board,
+    quarters: state.quarters,
+    centerSymbol: state.centerSymbol,
+    centerOffset: { x: 0, y: 0 },
+    grid: { xs: [], ys: [] },
+    mirrors: parts.mirrors,
+    targets: parts.targets,
+    chosen: state.chosen,
+    solution: null,
+    warped: "",
+  } as Scan;
+  seedBoard(scan);
+  boardImage = new ImageData(128, 128);
+  photoCanvas.hidden = true;
+  photoPlaceholder.hidden = true;
+  boardHost.hidden = false;
+  photosAvailable(false);
+  paintBoard();
+  updateStatus();
+  void resolve();
+}
+
+async function applyHash(): Promise<void> {
+  const hash = location.hash.replace(/^#/, "");
+  if (!hash) return;
+  const params = new URLSearchParams(hash);
+  applyingLink = true;
+  try {
+    const bits = params.get("v");
+    if (bits && /^[01]{2}$/.test(bits)) {
+      showPhotoPref.set(bits[0] === "1");
+      fourRobots.checked = bits[1] === "1";
+    }
+
+    const board = params.get("b");
+    if (board) {
+      const state = decodeBoard(board);
+      if (state) openSnapshot(state);
+      if (fourRobots.checked) fourRobots.dispatchEvent(new Event("change"));
+      return;
+    }
+
+    const sample = params.get("sample");
+    if (sample) {
+      const match = (await listSamples()).find((one) => stem(one.file) === sample);
+      if (match) await openSample(match.file);
+    }
+  } finally {
+    applyingLink = false;
+  }
+}
+
+async function listSamples(): Promise<Sample[]> {
+  try {
+    return __STATIC__ ? await staticSamples() : await api<Sample[]>("/api/samples");
+  } catch {
+    return [];
+  }
+}
+
+copyLinkButton.addEventListener("click", async () => {
+  if (!scan) return;
+  writeHash();
+  const url = `${location.origin}${location.pathname}${location.search}${location.hash}`;
+  try {
+    await withTimeout(navigator.clipboard.writeText(url), 1200);
+    copyLinkButton.textContent = "Copied";
+  } catch {
+    // Clipboard access can be refused outright; hand the URL over instead of failing silently.
+    photoStatus.textContent = url;
+    copyLinkButton.textContent = "Copy the link above";
+  }
+  window.setTimeout(() => (copyLinkButton.textContent = "Copy link"), 2500);
+});
+
+function withTimeout<T>(work: Promise<T>, ms: number): Promise<T> {
+  return Promise.race([
+    work,
+    new Promise<T>((_, reject) => window.setTimeout(() => reject(new Error("timed out")), ms)),
+  ]);
 }
 
 const solveCache = new Map<string, { solution: Solution | null; missing?: boolean }>();
@@ -437,7 +568,7 @@ async function resolve(): Promise<void> {
   if (!scan || !board) return;
   const target = scan.targets[scan.chosen];
   if (!target) return;
-  const key = JSON.stringify({ robots, target, tidy: tidyPref.get() });
+  const key = JSON.stringify({ robots, target });
   const cached = solveCache.get(key);
   if (cached) {
     applyResult(cached);
@@ -542,3 +673,6 @@ function insetCorners(width: number, height: number): Point[] {
     { x: width * inset, y: height * (1 - inset) },
   ];
 }
+
+photosAvailable(false);
+void applyHash().catch((error) => console.error("the link could not be opened", error));
