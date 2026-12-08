@@ -410,6 +410,20 @@ fixCorners.addEventListener("change", () => {
   updateStatus();
 });
 
+/* Playing the route on the photo is unreadable, so pressing play puts the drawn board back. The
+   listener runs in the capture phase, before the player starts the first move. */
+playerHost.addEventListener(
+  "click",
+  (event) => {
+    if (!fixCorners.checked) return;
+    if (!(event.target as Element | null)?.closest(".player-play")) return;
+    fixCorners.checked = false;
+    paintVisibility();
+    updateStatus();
+  },
+  true,
+);
+
 /* A board can be tried with four robots: the black one comes off, and his engine parks the spare
    in the sealed centre. It is a what-if, so it is off until asked for. */
 fourRobots.addEventListener("change", () => {
