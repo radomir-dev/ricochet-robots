@@ -22,7 +22,6 @@ interface Scan {
   mirrors: Array<{ x: number; y: number; left: boolean; colour: string }>;
   targets: Array<{ label: string; cell: Cell; colour: RobotColor | "any" }>;
   chosen: number;
-  link: string | null;
   solution: Solution | null;
   warped: string;
 }
@@ -46,7 +45,6 @@ const photoStep = required<HTMLElement>("#step-photo");
 const boardHost = required<HTMLDivElement>("#board");
 const boardStatus = required<HTMLParagraphElement>("#board-status");
 const showPhoto = required<HTMLInputElement>("#show-photo");
-const openSolver = required<HTMLAnchorElement>("#open-solver");
 const credit = required<HTMLParagraphElement>("#credit");
 const creditText = required<HTMLSpanElement>("#credit-text");
 const backButton = required<HTMLButtonElement>("#back");
@@ -355,7 +353,7 @@ function onRobotMoved(): void {
   void resolve();
 }
 
-const solveCache = new Map<string, { link: string | null; solution: Solution | null; missing?: boolean }>();
+const solveCache = new Map<string, { solution: Solution | null; missing?: boolean }>();
 
 async function resolve(): Promise<void> {
   if (!scan || !board) return;
@@ -374,15 +372,14 @@ async function resolve(): Promise<void> {
           board: { hWalls: scan.board.hWalls, vWalls: scan.board.vWalls, robots },
           quarters: scan.quarters as Array<{ id: string; color: string }>,
           target,
-        })) as { link: string | null; solution: Solution | null; missing?: boolean })
-      : await api<{ link: string | null; solution: Solution | null; missing?: boolean }>("/api/solve", {
+        })) as { solution: Solution | null; missing?: boolean })
+      : await api<{ solution: Solution | null; missing?: boolean }>("/api/solve", {
           board: { hWalls: scan.board.hWalls, vWalls: scan.board.vWalls, robots },
           quarters: scan.quarters,
           target,
         });
     solveCache.set(key, result);
     while (solveCache.size > 20) solveCache.delete(solveCache.keys().next().value as string);
-    scan.link = result.link;
     scan.solution = result.solution;
     applyResult(result);
   } catch (error) {
@@ -399,7 +396,6 @@ function setSolving(active: boolean): void {
 }
 
 function applyResult(result: {
-  link: string | null;
   solution: Solution | null;
   missing?: boolean;
   answer?: { solver?: { name: string; author: string; licence: string; url: string } };
@@ -407,10 +403,11 @@ function applyResult(result: {
   const solver = result.answer?.solver;
   if (solver) creditText.textContent = `Solution found with ${solver.name} by ${solver.author} (${solver.licence}).`;
   if (scan) {
-    scan.link = result.link;
     scan.solution = result.solution;
   }
-  updateStatus(result.missing ?? false, result.solution === null && Boolean(result.answer));
+  const refused = (result.answer as { refused?: string } | undefined)?.refused;
+  if (refused) boardStatus.textContent = `This board cannot be solved here: ${refused}.`;
+  updateStatus(result.missing ?? false, result.solution === null && Boolean(result.answer) && !refused);
   applySolution(result.solution);
 }
 
@@ -427,9 +424,7 @@ function updateStatus(missing = false, exhausted = false): void {
 function applySolution(solution: Solution | null): void {
   player.setSolution(solution);
   playerHost.hidden = !player.visible;
-  credit.hidden = !scan?.link && !solution;
-  openSolver.hidden = !scan?.link;
-  if (scan?.link) openSolver.href = scan.link;
+  credit.hidden = !solution;
 }
 
 function warpedImage(source: string): Promise<ImageData> {

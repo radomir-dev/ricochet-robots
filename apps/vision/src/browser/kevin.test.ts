@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { parsePuzzle, type Puzzle } from "ricochet-robots-core";
-import { refuses, spareCell } from "./kevin";
+import { refusal, spareCell } from "./kevin";
 
 const SIZE = 16;
 
@@ -49,16 +49,16 @@ describe("his five-robot engine on a four-robot board", () => {
       target: { robot: "red", cell: [10, 10] },
     });
     expect(spareCell(open)).toBeNull();
-    expect(refuses(open)).toBe(true);
+    expect(refusal(open)).not.toBeNull();
   });
 
   it("keeps a five-robot board, which needs no spare", () => {
     const five = board({ robots: { black: [5, 5], red: [1, 1], green: [2, 2], yellow: [3, 3], blue: [4, 4] } });
-    expect(refuses(five)).toBe(false);
+    expect(refusal(five)).toBeNull();
   });
 
   it("refuses two missing robots, which would need the same cell", () => {
     const two = board({ robots: { red: [1, 1], green: [2, 2], blue: [4, 4] } });
-    expect(refuses(two)).toBe(true);
+    expect(refusal(two)).not.toBeNull();
   });
 });

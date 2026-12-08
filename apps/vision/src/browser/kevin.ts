@@ -9,6 +9,14 @@
  */
 import type { Move, Puzzle, RobotColor } from "ricochet-robots-core";
 
+export const CREDIT = {
+  name: "ricochetrobots",
+  version: "0.1.1",
+  author: "Kevin Cox",
+  licence: "Apache-2.0",
+  url: "https://gitlab.com/kevincox/ricochetrobots",
+};
+
 export interface KevinAnswer {
   moves: Move[];
   states: number;
@@ -93,17 +101,19 @@ function enclosed(puzzle: Puzzle, { x, y }: Cell): boolean {
   return north && south && west && east;
 }
 
-/** Null when the board is one his engine cannot represent exactly. */
-export function refuses(puzzle: Puzzle): boolean {
-  if (puzzle.width > SIZE || puzzle.height > SIZE) return true;
+/** Why the engine cannot answer this board, or null when it can. */
+export function refusal(puzzle: Puzzle): string | null {
+  if (puzzle.width > SIZE || puzzle.height > SIZE) return `boards up to ${SIZE} by ${SIZE} only`;
   const missing = COLOURS.filter((colour) => !puzzle.robots[colour]).length;
-  if (missing > 1) return true;
-  if (missing === 1) return spareCell(puzzle) === null;
-  return false;
+  if (missing > 1) return `${missing} robots are missing and it can carry only one spare`;
+  if (missing === 1 && spareCell(puzzle) === null) {
+    return "the spare robot has nowhere sealed to stand, and a live spare would change the answer";
+  }
+  return null;
 }
 
 export async function solveWithKevin(puzzle: Puzzle): Promise<KevinAnswer | null> {
-  if (refuses(puzzle)) return null;
+  if (refusal(puzzle) !== null) return null;
   const loaded = await api();
   if (!loaded) return null;
 
