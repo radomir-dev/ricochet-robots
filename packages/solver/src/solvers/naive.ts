@@ -9,7 +9,7 @@ export const NAIVE: SolverCredit = {
   version: "0.1.0",
   author: "Radomir",
   licence: "MIT",
-  url: "https://github.com/ricochet-robots-fans/ricochet-robots-solver",
+  url: "https://github.com/radomir-dev/ricochet-robots/tree/main/packages/solver",
   ported: false,
 };
 
