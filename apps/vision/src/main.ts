@@ -8,6 +8,7 @@ import "ricochet-robots-board/board.css";
 import { SolutionPlayer, type Solution } from "ricochet-robots-board";
 import { openSymbolPicker, type SymbolChoice } from "./ui/symbolPicker";
 import { useCheckbox, useLocalStorage } from "./ui/userPrefs";
+import { scanPhoto, solveBoard } from "./browser/api";
 import "./styles.css";
 
 interface Scan {
@@ -47,12 +48,16 @@ const boardStatus = required<HTMLParagraphElement>("#board-status");
 const showPhoto = required<HTMLInputElement>("#show-photo");
 const openSolver = required<HTMLAnchorElement>("#open-solver");
 const credit = required<HTMLParagraphElement>("#credit");
+const creditText = required<HTMLSpanElement>("#credit-text");
 const backButton = required<HTMLButtonElement>("#back");
 const playerHost = required<HTMLElement>("#player");
 const solving = required<HTMLSpanElement>(".spinner.solving");
 const hint = required<HTMLParagraphElement>("#hint");
 
+declare const __STATIC__: boolean;
+
 let file: string | null = null;
+let photo: ImageData | null = null;
 let scan: Scan | null = null;
 let picker: CornerPicker | null = null;
 let board: Board | null = null;
@@ -116,6 +121,7 @@ document.addEventListener("paste", (event) => {
 
 interface Sample {
   file: string;
+  thumb?: string;
 }
 
 /** The photos the server already has, so a board can be tried without finding one. */
@@ -124,7 +130,7 @@ async function fillSamples(): Promise<void> {
   const section = document.querySelector<HTMLElement>("#samples");
   if (!list || !section) return;
   try {
-    const samples = await api<Sample[]>("/api/samples");
+    const samples = __STATIC__ ? await staticSamples() : await api<Sample[]>("/api/samples");
     const usable = samples.filter((sample) => sample.file);
     if (usable.length === 0) return;
     for (const sample of usable) {
@@ -135,7 +141,7 @@ async function fillSamples(): Promise<void> {
       const image = document.createElement("img");
       image.loading = "lazy";
       image.alt = "";
-      image.src = `/api/image/${encodeURIComponent(sample.file)}?w=200`;
+      image.src = __STATIC__ ? `samples/${sample.thumb ?? sample.file}` : `/api/image/${encodeURIComponent(sample.file)}?w=200`;
       button.append(image);
       button.addEventListener("click", () => void openSample(sample.file));
       item.append(button);
@@ -147,15 +153,32 @@ async function fillSamples(): Promise<void> {
   }
 }
 
+async function staticSamples(): Promise<Sample[]> {
+  const response = await fetch("samples/manifest.json");
+  if (!response.ok) return [];
+  const entries = (await response.json()) as Array<{ file: string; thumb: string }>;
+  return entries.map((entry) => ({ file: `samples/full/${entry.file}`, thumb: entry.thumb }));
+}
+
 async function openSample(file: string): Promise<void> {
   try {
-    const response = await fetch(`/api/image/${encodeURIComponent(file)}`);
+    const source = __STATIC__ ? file : `/api/image/${encodeURIComponent(file)}`;
+    const response = await fetch(source);
     if (!response.ok) throw new Error(await response.text());
     const blob = await response.blob();
     await startPhoto(new File([blob], file, { type: blob.type || "image/jpeg" }));
   } catch (error) {
     photoStatus.textContent = `that sample could not be opened: ${error instanceof Error ? error.message : String(error)}`;
   }
+}
+
+async function decode(picked: File): Promise<ImageData> {
+  const bitmap = await createImageBitmap(picked);
+  const canvas = document.createElement("canvas");
+  canvas.width = bitmap.width;
+  canvas.height = bitmap.height;
+  canvas.getContext("2d")!.drawImage(bitmap, 0, 0);
+  return canvas.getContext("2d")!.getImageData(0, 0, bitmap.width, bitmap.height);
 }
 
 async function startPhoto(picked: File): Promise<void> {
@@ -176,12 +199,17 @@ async function startPhoto(picked: File): Promise<void> {
       insetCorners(image.naturalWidth, image.naturalHeight),
       onCornersMoved,
     );
-    photoStatus.textContent = "Uploading…";
+    photoStatus.textContent = __STATIC__ ? "Finding the board…" : "Uploading…";
     try {
-      const name = uploadName(picked);
-      const response = await fetch(`/api/upload?name=${encodeURIComponent(name)}`, { method: "POST", body: picked });
-      if (!response.ok) throw new Error(await response.text());
-      file = name;
+      if (__STATIC__) {
+        photo = await decode(picked);
+        file = "local";
+      } else {
+        const name = uploadName(picked);
+        const response = await fetch(`/api/upload?name=${encodeURIComponent(name)}`, { method: "POST", body: picked });
+        if (!response.ok) throw new Error(await response.text());
+        file = name;
+      }
       await runScan(null);
     } catch (error) {
       photoStatus.textContent = `Upload failed: ${String(error)}`;
@@ -203,7 +231,9 @@ async function runScan(corners: Point[] | null): Promise<void> {
   if (!file) return;
   photoStatus.textContent = "Finding the board…";
   try {
-    const result = await api<Scan>("/api/scan", { file, corners });
+    const result = __STATIC__
+      ? imageDataUrl(await scanPhoto(photo!, corners))
+      : await api<Scan>("/api/scan", { file, corners });
     scan = result;
     seedBoard(result);
     if (!corners && picker) picker.setCorners(result.corners);
@@ -215,6 +245,20 @@ async function runScan(corners: Point[] | null): Promise<void> {
   } catch (error) {
     photoStatus.textContent = `Scan failed: ${String(error)}`;
   }
+}
+
+/** The worker hands back pixels, since a worker has no canvas to turn them into a data url. */
+function imageDataUrl(result: unknown): Scan {
+  const scan = result as Omit<Scan, "warped"> & {
+    warped: string | { width: number; height: number; data: Uint8ClampedArray };
+  };
+  const warped = scan.warped;
+  if (typeof warped === "string") return { ...scan, warped };
+  const canvas = document.createElement("canvas");
+  canvas.width = warped.width;
+  canvas.height = warped.height;
+  canvas.getContext("2d")!.putImageData(new ImageData(warped.data as Uint8ClampedArray<ArrayBuffer>, warped.width, warped.height), 0, 0);
+  return { ...scan, warped: canvas.toDataURL("image/png") };
 }
 
 function seedBoard(result: Scan): void {
@@ -236,6 +280,8 @@ toBoardButton.addEventListener("click", async () => {
   hint.textContent = "Drag a robot to fix it, or tap the centre to change its symbol.";
   updateStatus();
   applySolution(scan.solution);
+  // The server pre-solved the scan; without it the board step asks the worker itself.
+  if (!scan.solution) void resolve();
 });
 
 function paintBoard(): void {
@@ -323,11 +369,17 @@ async function resolve(): Promise<void> {
   }
   setSolving(true);
   try {
-    const result = await api<{ link: string | null; solution: Solution | null; missing?: boolean }>("/api/solve", {
-      board: { hWalls: scan.board.hWalls, vWalls: scan.board.vWalls, robots },
-      quarters: scan.quarters,
-      target,
-    });
+    const result = __STATIC__
+      ? ((await solveBoard({
+          board: { hWalls: scan.board.hWalls, vWalls: scan.board.vWalls, robots },
+          quarters: scan.quarters as Array<{ id: string; color: string }>,
+          target,
+        })) as { link: string | null; solution: Solution | null; missing?: boolean })
+      : await api<{ link: string | null; solution: Solution | null; missing?: boolean }>("/api/solve", {
+          board: { hWalls: scan.board.hWalls, vWalls: scan.board.vWalls, robots },
+          quarters: scan.quarters,
+          target,
+        });
     solveCache.set(key, result);
     while (solveCache.size > 20) solveCache.delete(solveCache.keys().next().value as string);
     scan.link = result.link;
@@ -346,7 +398,14 @@ function setSolving(active: boolean): void {
   playerHost.hidden = !active && !player.visible;
 }
 
-function applyResult(result: { link: string | null; solution: Solution | null; missing?: boolean }): void {
+function applyResult(result: {
+  link: string | null;
+  solution: Solution | null;
+  missing?: boolean;
+  answer?: { solver?: { name: string; author: string; licence: string; url: string } };
+}): void {
+  const solver = result.answer?.solver;
+  if (solver) creditText.textContent = `Solution found with ${solver.name} by ${solver.author} (${solver.licence}).`;
   if (scan) {
     scan.link = result.link;
     scan.solution = result.solution;
@@ -366,7 +425,8 @@ function updateStatus(missing = false): void {
 function applySolution(solution: Solution | null): void {
   player.setSolution(solution);
   playerHost.hidden = !player.visible;
-  credit.hidden = !scan?.link;
+  credit.hidden = !scan?.link && !solution;
+  openSolver.hidden = !scan?.link;
   if (scan?.link) openSolver.href = scan.link;
 }
 

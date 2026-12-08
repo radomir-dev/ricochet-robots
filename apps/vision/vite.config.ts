@@ -8,6 +8,7 @@ const core = new URL("../../packages/core/src", import.meta.url).pathname;
 
 export default defineConfig({
   base: "./",
+  define: { __STATIC__: JSON.stringify(staticSite) },
   // The packages are read from source here, so editing one hot-reloads instead of needing a build.
   resolve: {
     alias: [

@@ -8,3 +8,4 @@ coverage/
 .stryker-tmp/
 reports/
 .playwright-mcp/
+public/samples/

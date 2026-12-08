@@ -22,7 +22,8 @@
     "dedupe": "tsx tools/dedupe.ts",
     "robot-eval": "tsx tools/robot-eval.ts",
     "detect": "tsx tools/detect.ts",
-    "prepare": "lefthook install"
+    "prepare": "lefthook install",
+    "build:static": "node scripts/samples.mjs && VISION_STATIC=1 vite build"
   },
   "devDependencies": {
     "@stryker-mutator/core": "^10.1.1",
