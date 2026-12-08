@@ -44,16 +44,18 @@ function reduceMotion(): boolean {
   return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 
-function bordersCentre(x: number, y: number, horizontal: boolean): boolean {
-  return horizontal ? y >= 7 && y <= 9 && x >= 7 && x <= 8 : x >= 7 && x <= 9 && y >= 7 && y <= 8;
+/** The 2 by 2 hole in the middle, at whatever size the board is drawn. */
+function bordersCentre(x: number, y: number, horizontal: boolean, middle: number): boolean {
+  const near = (value: number) => value >= middle - 1 && value <= middle + 1;
+  return horizontal ? near(y) && (x === middle - 1 || x === middle) : near(x) && (y === middle - 1 || y === middle);
 }
 
 function outerPercent(value: number): number {
   return RIM + (value * (100 - 2 * RIM)) / 100;
 }
 
-function lightSide(x: number, y: number): string {
-  return `${x < SIZE / 2 ? "l" : "r"}${y < SIZE / 2 ? "t" : "b"}`;
+function lightSide(x: number, y: number, size: number): string {
+  return `${x < size / 2 ? "l" : "r"}${y < size / 2 ? "t" : "b"}`;
 }
 
 interface TargetMark {
@@ -119,6 +121,7 @@ export class HtmlBoard implements RobotSurface {
     private readonly onDrag: () => void,
     private readonly onPickUp?: () => void,
     private readonly onCenterClick?: () => void,
+    private readonly size: number = SIZE,
   ) {
     root.classList.add("html-board");
     root.addEventListener("pointerdown", (event) => this.onDown(event));
@@ -260,7 +263,7 @@ export class HtmlBoard implements RobotSurface {
     const hand = this.hand;
     if (!hand) return Promise.resolve();
     hand.show();
-    const start = from ? cellCentre(from) : cellCentre({ x: SIZE / 2 - 0.5, y: SIZE / 2 - 0.5 });
+    const start = from ? cellCentre(from) : cellCentre({ x: this.size / 2 - 0.5, y: this.size / 2 - 0.5 });
     return hand.travel(start, cellCentre(to)).then(() => hand.grip());
   }
 
@@ -320,8 +323,8 @@ export class HtmlBoard implements RobotSurface {
     const x = (clientX - rect.left) / rect.width;
     const y = (clientY - rect.top) / rect.height;
     if (x < 0 || y < 0 || x >= 1 || y >= 1) return null;
-    const cell = { x: Math.floor(x * SIZE), y: Math.floor(y * SIZE) };
-    if ((cell.x === 7 || cell.x === 8) && (cell.y === 7 || cell.y === 8)) return null;
+    const cell = { x: Math.floor(x * this.size), y: Math.floor(y * this.size) };
+    if (this.inCentre(cell)) return null;
     if (isCellTaken(this.robots, this.drag?.colour ?? null, cell)) return null;
     return cell;
   }
@@ -361,8 +364,8 @@ export class HtmlBoard implements RobotSurface {
     let column = 0;
     for (const colour of ROBOT_COLORS) {
       if (this.robots[colour]) continue;
-      while (column < SIZE && used.has(`${column},${SIZE - 1}`)) column += 1;
-      const spot = { x: Math.min(column, SIZE - 1), y: SIZE - 1 };
+      while (column < this.size && used.has(`${column},${this.size - 1}`)) column += 1;
+      const spot = { x: Math.min(column, this.size - 1), y: this.size - 1 };
       used.add(`${spot.x},${spot.y}`);
       this.parked[colour] = spot;
       column += 1;
@@ -404,7 +407,7 @@ export class HtmlBoard implements RobotSurface {
     }
     const attention = document.createElementNS(SVG_NS, "svg");
     attention.setAttribute("class", "hb-layer hb-attention");
-    attention.setAttribute("viewBox", `0 0 ${SIZE} ${SIZE}`);
+    attention.setAttribute("viewBox", `0 0 ${this.size} ${this.size}`);
     attention.setAttribute("preserveAspectRatio", "none");
     field.append(attention);
     this.attentionLayer = attention;
@@ -437,8 +440,13 @@ export class HtmlBoard implements RobotSurface {
     this.renderRobots();
   }
 
+  private inCentre(cell: Cell): boolean {
+    const middle = this.size / 2;
+    return (cell.x === middle - 1 || cell.x === middle) && (cell.y === middle - 1 || cell.y === middle);
+  }
+
   private axis(index: number): number {
-    return (index / SIZE) * 100;
+    return (index / this.size) * 100;
   }
 
   private cellRect(cell: { x: number; y: number }): { left: number; top: number; width: number; height: number } {
@@ -463,12 +471,12 @@ export class HtmlBoard implements RobotSurface {
     const layer = this.layer(this.layers.cells);
     if (!layer) return;
     if (layer.childElementCount === 0) {
-      for (let y = 0; y < SIZE; y++) {
-        for (let x = 0; x < SIZE; x++) {
+      for (let y = 0; y < this.size; y++) {
+        for (let x = 0; x < this.size; x++) {
           const cell = document.createElement("div");
           cell.className = (x + y) % 2 === 1 ? "hb-cell alt" : "hb-cell";
           cell.dataset.quadrant = this.quarterOf(x, y) ?? "";
-          cell.dataset.light = lightSide(x, y);
+          cell.dataset.light = lightSide(x, y, this.size);
           this.positionCell(cell, { x, y });
           layer.append(cell);
         }
@@ -479,7 +487,7 @@ export class HtmlBoard implements RobotSurface {
 
   private quarterOf(x: number, y: number): string | null {
     if (!this.quarters?.length) return null;
-    return this.quarters[quadrantSlot(x, y)]?.color ?? null;
+    return this.quarters[quadrantSlot(x, y, this.size)]?.color ?? null;
   }
 
   private positionCell(element: HTMLElement, cell: { x: number; y: number }): void {
@@ -497,16 +505,16 @@ export class HtmlBoard implements RobotSurface {
     const board = this.board;
     const accent = (bar: HTMLElement, x: number, y: number, horizontal: boolean): HTMLElement => {
       const colour =
-        bordersCentre(x, y, horizontal) && keepsCentreAccent({ horizontal, x, y })
+        bordersCentre(x, y, horizontal, this.size / 2) && keepsCentreAccent({ horizontal, x, y })
           ? this.accentAt(Math.min(x, 8), Math.min(y, 8))
           : WALL_PLATE;
       bar.style.setProperty("--accent", colour);
       return bar;
     };
 
-    for (let row = 0; row <= SIZE; row++) {
-      for (let x = 0; x < SIZE; x++) {
-        if (row !== 0 && row !== SIZE && !(board.hWalls[row] & (1 << x))) continue;
+    for (let row = 0; row <= this.size; row++) {
+      for (let x = 0; x < this.size; x++) {
+        if (row !== 0 && row !== this.size && !(board.hWalls[row] & (1 << x))) continue;
         const joints = horizontalJoints(board, x, row);
         const span = wallExtent(this.axis(x), this.axis(x + 1), joints.start, joints.end);
         const bar = document.createElement("div");
@@ -514,13 +522,13 @@ export class HtmlBoard implements RobotSurface {
         bar.style.left = `${span.start}%`;
         bar.style.top = `${this.axis(row)}%`;
         bar.style.width = `${span.end - span.start}%`;
-        if (row === 0 || row === SIZE) bar.classList.add("hb-edge");
+        if (row === 0 || row === this.size) bar.classList.add("hb-edge");
         layer.append(accent(bar, x, row, true));
       }
     }
-    for (let col = 0; col <= SIZE; col++) {
-      for (let y = 0; y < SIZE; y++) {
-        if (col !== 0 && col !== SIZE && !(board.vWalls[col] & (1 << y))) continue;
+    for (let col = 0; col <= this.size; col++) {
+      for (let y = 0; y < this.size; y++) {
+        if (col !== 0 && col !== this.size && !(board.vWalls[col] & (1 << y))) continue;
         const joints = verticalJoints(board, col, y);
         const span = wallExtent(this.axis(y), this.axis(y + 1), joints.start, joints.end);
         const bar = document.createElement("div");
@@ -528,7 +536,7 @@ export class HtmlBoard implements RobotSurface {
         bar.style.left = `${this.axis(col)}%`;
         bar.style.top = `${span.start}%`;
         bar.style.height = `${span.end - span.start}%`;
-        if (col === 0 || col === SIZE) bar.classList.add("hb-edge");
+        if (col === 0 || col === this.size) bar.classList.add("hb-edge");
         layer.append(accent(bar, col, y, false));
       }
     }
@@ -562,9 +570,10 @@ export class HtmlBoard implements RobotSurface {
     const layer = this.layer(this.layers.centres);
     if (!layer) return;
     layer.replaceChildren();
-    const rect = this.cellRect({ x: 7, y: 7 });
-    const right = this.axis(9);
-    const bottom = this.axis(9);
+    const middle = this.size / 2;
+    const rect = this.cellRect({ x: middle - 1, y: middle - 1 });
+    const right = this.axis(middle + 1);
+    const bottom = this.axis(middle + 1);
     const block = document.createElement("div");
     block.className = "hb-centre-block";
     block.style.left = `${rect.left}%`;
@@ -635,7 +644,7 @@ export class HtmlBoard implements RobotSurface {
     if (!layer) return;
     layer.replaceChildren();
     layer.classList.toggle("hidden", !this.showCoords);
-    for (let i = 0; i < SIZE; i++) {
+    for (let i = 0; i < this.size; i++) {
       const top = document.createElement("span");
       top.className = "hb-coord hb-coord-x";
       top.textContent = String(i);
@@ -684,7 +693,7 @@ export class HtmlBoard implements RobotSurface {
     const rect = this.cellRect(cell);
     const left = rect.left + rect.width / 2;
     const top = rect.top + rect.height / 2;
-    const px = ((this.field?.clientWidth ?? this.root.clientWidth) / SIZE) * PLACK_SCALE;
+    const px = ((this.field?.clientWidth ?? this.root.clientWidth) / this.size) * PLACK_SCALE;
     plate.style.left = `${left}%`;
     plate.style.top = `${top}%`;
     plate.style.width = `${px}px`;
@@ -739,7 +748,7 @@ export class HtmlBoard implements RobotSurface {
     const t = moving ? moving.t : 0;
     const left = from.left + from.width / 2 + (to.left + to.width / 2 - (from.left + from.width / 2)) * t;
     const top = from.top + from.height / 2 + (to.top + to.height / 2 - (from.top + from.height / 2)) * t;
-    const px = ((this.field?.clientWidth ?? this.root.clientWidth) / SIZE) * scale;
+    const px = ((this.field?.clientWidth ?? this.root.clientWidth) / this.size) * scale;
     token.style.left = `${left}%`;
     token.style.top = `${top}%`;
     token.style.width = `${px}px`;
@@ -798,9 +807,9 @@ export class HtmlBoard implements RobotSurface {
 
   private centreCellAt(clientX: number, clientY: number): boolean {
     const rect = this.fieldRect();
-    const x = Math.floor(((clientX - rect.left) / rect.width) * SIZE);
-    const y = Math.floor(((clientY - rect.top) / rect.height) * SIZE);
-    return (x === 7 || x === 8) && (y === 7 || y === 8);
+    const x = Math.floor(((clientX - rect.left) / rect.width) * this.size);
+    const y = Math.floor(((clientY - rect.top) / rect.height) * this.size);
+    return this.inCentre({ x, y });
   }
 
   private onUp(): void {

@@ -39,9 +39,9 @@ export function isCellTaken(robots: Board["robots"], except: RobotColor | null, 
 
 export type QuadrantSlot = 0 | 1 | 2 | 3;
 
-export function quadrantSlot(x: number, y: number): QuadrantSlot {
-  const right = x >= 8;
-  const bottom = y >= 8;
+export function quadrantSlot(x: number, y: number, size: number = SIZE): QuadrantSlot {
+  const right = x >= size / 2;
+  const bottom = y >= size / 2;
   if (!bottom) return right ? 1 : 0;
   return right ? 2 : 3;
 }

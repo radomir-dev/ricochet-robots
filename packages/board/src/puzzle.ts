@@ -46,7 +46,7 @@ export interface MountedPuzzle {
 
 /** The board alone, for showing a puzzle before anything has been solved. */
 export function mountBoard(host: HTMLElement, puzzle: Puzzle): HtmlBoard {
-  const mounted = new HtmlBoard(host, () => undefined);
+  const mounted = new HtmlBoard(host, () => undefined, undefined, undefined, puzzle.width);
   mounted.setRobots(new ImageData(800, 800), boardOf(puzzle));
   mounted.setShowPhoto(false);
   mounted.setTarget(puzzle.target.cell, puzzle.target.robot ?? "any");

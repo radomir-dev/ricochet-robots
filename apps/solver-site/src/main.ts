@@ -80,7 +80,7 @@ function show(board: (typeof boards)[number]) {
 
 /** The board is drawn as soon as a puzzle is picked, before anything is solved. */
 function preview(puzzle: Puzzle): void {
-  if (puzzle.width !== 16 || puzzle.height !== 16) return;
+  if (puzzle.width !== puzzle.height) return;
   view = mountBoard(boardHost, puzzle);
 }
 
@@ -104,13 +104,7 @@ function render(puzzle: Puzzle, answer: Extract<SolveResponse, { ok: true }>["an
   ];
   result.append(table(rows));
 
-  if (moves?.length && (puzzle.width !== 16 || puzzle.height !== 16)) {
-    const note = document.createElement("p");
-    note.className = "credit";
-    note.textContent = `this board is ${puzzle.width} by ${puzzle.height}; the board is drawn at 16 by 16, so only the answer is shown`;
-    result.append(note);
-  }
-  if (moves?.length && puzzle.width === 16 && puzzle.height === 16) {
+  if (moves?.length && puzzle.width === puzzle.height) {
     if (!view) preview(puzzle);
     player ??= new SolutionPlayer(playerHost, view!, () => boardOf(puzzle).robots);
     playerHost.hidden = false;
