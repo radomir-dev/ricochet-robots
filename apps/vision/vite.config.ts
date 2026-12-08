@@ -45,7 +45,6 @@ export default defineConfig({
       input: {
         main: "index.html",
         review: "review.html",
-        scan: "scan.html",
       },
     },
   },
