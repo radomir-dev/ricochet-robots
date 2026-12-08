@@ -41,6 +41,7 @@ const photoPlaceholder = required<HTMLParagraphElement>("#photo-placeholder");
 const photoStatus = required<HTMLParagraphElement>("#photo-status");
 const boardHost = required<HTMLDivElement>("#board");
 const showPhoto = required<HTMLInputElement>("#show-photo");
+const tidyBox = required<HTMLInputElement>("#tidy");
 const fixCorners = required<HTMLInputElement>("#fix-corners");
 const fourRobots = required<HTMLInputElement>("#four-robots");
 const credit = required<HTMLParagraphElement>("#credit");
@@ -393,6 +394,13 @@ view.setShowPhoto(showPhotoPref.get());
 showPhotoPref.subscribe((value) => {
   view.setShowPhoto(value);
 });
+const tidyPref = useLocalStorage("tidy", () => true);
+useCheckbox(tidyBox, tidyPref);
+tidyPref.subscribe(() => {
+  solveCache.clear();
+  void resolve();
+});
+
 fixCorners.addEventListener("change", () => {
   if (fixCorners.checked && picker) picker.setCorners(picker.corners);
   paintVisibility();
@@ -429,7 +437,7 @@ async function resolve(): Promise<void> {
   if (!scan || !board) return;
   const target = scan.targets[scan.chosen];
   if (!target) return;
-  const key = JSON.stringify({ robots, target });
+  const key = JSON.stringify({ robots, target, tidy: tidyPref.get() });
   const cached = solveCache.get(key);
   if (cached) {
     applyResult(cached);

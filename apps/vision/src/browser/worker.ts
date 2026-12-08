@@ -4,7 +4,7 @@
  * The same code the server runs, on pixels the browser already has, so a photo never leaves
  * the machine.
  */
-import { parsePuzzle } from "ricochet-robots-core";
+import { parsePuzzle, prettify } from "ricochet-robots-core";
 import { stepsOf } from "ricochet-robots-board";
 import {
   boardMirrors,
@@ -40,6 +40,8 @@ export interface SolveRequest {
   board: { hWalls: ArrayLike<number>; vWalls: ArrayLike<number>; robots: Board["robots"] };
   quarters: Array<{ id: string; color: string }>;
   target: BoardTarget;
+  /** Reorder the answer so the same robot keeps the turn, at the same length. */
+  tidy?: boolean;
 }
 
 export type Request = ScanRequest | SolveRequest;
@@ -121,12 +123,15 @@ async function solve(request: SolveRequest) {
     const reason = refusal(board) ?? "the engine could not be loaded";
     return { link, solution: null, missing: false, answer: { refused: reason } };
   }
+  const ordered = request.tidy === false ? null : prettify(board, kevin.moves);
+  const moves = ordered?.moves ?? kevin.moves;
   return {
     link,
-    solution: { moves: kevin.moves.length, steps: stepsOf(board, kevin.moves) },
+    solution: { moves: moves.length, steps: stepsOf(board, moves) },
     missing: false,
     answer: {
-      moves: kevin.moves,
+      tidy: ordered ? { before: ordered.before, after: ordered.after } : undefined,
+      moves,
       states: kevin.states,
       timeMs: kevin.timeMs,
       complete: true,

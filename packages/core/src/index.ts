@@ -25,3 +25,4 @@ export {
   trajectory,
 } from "./rules.js";
 export { replay, type Verdict } from "./referee.js";
+export { prettify, tidiness, type Prettier, type Tidiness } from "./pretty.js";

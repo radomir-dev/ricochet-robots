@@ -11,7 +11,8 @@
     "typecheck": "npm run build -w ricochet-robots-core --if-present && npm run build -w ricochet-robots-board --if-present && npm run build -w ricochet-robots-adapters --if-present && npm run build -w ricochet-robots-solver --if-present && npm run typecheck --workspaces --if-present",
     "test": "npm run build -w ricochet-robots-core --if-present && npm run build -w ricochet-robots-board --if-present && npm run build -w ricochet-robots-adapters --if-present && npm run build -w ricochet-robots-solver --if-present && npm test --workspaces --if-present",
     "dev:vision": "npm run dev -w ricochet-robots-vision",
-    "dev:solver": "npm run dev -w ricochet-robots-solver-site"
+    "dev:solver": "npm run dev -w ricochet-robots-solver-site",
+    "vision": "tsx apps/vision/tools/cli.ts"
   },
   "engines": {
     "node": ">=22"
