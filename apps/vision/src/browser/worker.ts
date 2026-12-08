@@ -23,6 +23,7 @@ import {
 import { QUARTERS } from "../cv/quarters";
 import type { Board, RobotColor } from "../solver/boardState";
 import { CREDIT, refusal, solveWithKevin } from "./kevin";
+import { puzzleOf } from "./puzzle";
 
 const WORK_SIZE = 800;
 
@@ -111,7 +112,7 @@ async function solve(request: SolveRequest) {
     .map((quarter) => QUARTERS.find((known) => known.id === quarter.id))
     .filter((quarter): quarter is Quarter => Boolean(quarter));
   const link = solverLink({ ...request.board, robots: request.board.robots } as never, quarters, request.target);
-  const board = parsePuzzle(puzzleOf(request, quarters));
+  const board = parsePuzzle(puzzleOf({ board: request.board, quarters, target: request.target }, quarters));
 
   // He is the only engine this page ships: exact, and fast enough that a long solution is no
   // reason to wait.
@@ -132,34 +133,6 @@ async function solve(request: SolveRequest) {
       solver: CREDIT,
     },
   };
-}
-
-function puzzleOf(request: SolveRequest, quarters: Quarter[]) {
-  const target = request.target;
-  return {
-    id: "photo",
-    width: 16,
-    height: 16,
-    hWalls: Array.from(request.board.hWalls),
-    vWalls: Array.from(request.board.vWalls),
-    robots: Object.fromEntries(
-      Object.entries(request.board.robots)
-        .filter(([, cell]) => cell !== null)
-        .map(([colour, cell]) => [colour, [cell!.x, cell!.y]]),
-    ),
-    mirrors: [...boardMirrors(quarters).values()]
-      .filter((mirror) => !underRobot(request.board.robots, mirror.cell))
-      .map((mirror) => ({
-      cell: [mirror.cell.x, mirror.cell.y],
-      lean: mirror.left ? "left" : "right",
-      robot: mirror.colour,
-    })),
-    target: { robot: target.colour === "any" ? null : target.colour, cell: [target.cell.x, target.cell.y] },
-  };
-}
-
-function underRobot(robots: Board["robots"], cell: { x: number; y: number }): boolean {
-  return Object.values(robots).some((piece) => piece && piece.x === cell.x && piece.y === cell.y);
 }
 
 function colourOf(symbol: CenterSymbol | null): RobotColor | "any" {

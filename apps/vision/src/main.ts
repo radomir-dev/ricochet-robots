@@ -40,9 +40,9 @@ const photoCanvas = required<HTMLCanvasElement>("#photo");
 const photoPlaceholder = required<HTMLParagraphElement>("#photo-placeholder");
 const photoStatus = required<HTMLParagraphElement>("#photo-status");
 const boardHost = required<HTMLDivElement>("#board");
-const boardStatus = required<HTMLParagraphElement>("#board-status");
 const showPhoto = required<HTMLInputElement>("#show-photo");
 const fixCorners = required<HTMLInputElement>("#fix-corners");
+const fourRobots = required<HTMLInputElement>("#four-robots");
 const credit = required<HTMLParagraphElement>("#credit");
 const creditText = required<HTMLSpanElement>("#credit-text");
 const shareLink = required<HTMLAnchorElement>("#share-link");
@@ -300,8 +300,6 @@ async function runScan(corners: Point[] | null): Promise<void> {
     boardImage = await warpedImage(result.warped);
     paintBoard();
     paintVisibility();
-    const count = Object.values(result.board.robots).filter(Boolean).length;
-    photoStatus.textContent = `Board found · ${count} of 5 robots · drag the corners if it looks off.`;
     updateStatus();
     applySolution(result.solution);
     if (!result.solution) void resolve();
@@ -331,6 +329,7 @@ function seedBoard(result: Scan): void {
     robots: result.board.robots,
   };
   robots = { ...result.board.robots };
+  fourRobots.checked = false;
 }
 
 function paintBoard(): void {
@@ -397,6 +396,19 @@ showPhotoPref.subscribe((value) => {
 fixCorners.addEventListener("change", () => {
   if (fixCorners.checked && picker) picker.setCorners(picker.corners);
   paintVisibility();
+  updateStatus();
+});
+
+/* A board can be tried with four robots: the black one comes off, and his engine parks the spare
+   in the sealed centre. It is a what-if, so it is off until asked for. */
+fourRobots.addEventListener("change", () => {
+  if (!scan || !board) return;
+  board.robots.black = fourRobots.checked ? null : scan.board.robots.black;
+  robots = { ...board.robots };
+  paintBoard();
+  view.setRobotsOnly(robots);
+  updateStatus();
+  void resolve();
 });
 
 function onRobotMoved(): void {
@@ -437,7 +449,7 @@ async function resolve(): Promise<void> {
     scan.solution = result.solution;
     applyResult(result);
   } catch (error) {
-    boardStatus.textContent = `Solve failed: ${String(error)}`;
+    photoStatus.textContent = `Solve failed: ${String(error)}`;
   } finally {
     setSolving(false);
   }
@@ -461,19 +473,27 @@ function applyResult(result: {
     scan.link = result.link ?? scan.link;
   }
   const refused = (result.answer as { refused?: string } | undefined)?.refused;
-  if (refused) boardStatus.textContent = `This board cannot be solved here: ${refused}.`;
-  updateStatus(result.missing ?? false, result.solution === null && Boolean(result.answer) && !refused);
+  const exhausted = !refused && result.solution === null && Boolean(result.answer);
+  updateStatus(result.missing ?? false, refused, exhausted);
   applySolution(result.solution);
 }
 
-function updateStatus(missing = false, exhausted = false): void {
+/** One line for the whole page: how many robots there are, and what to do about them. */
+function updateStatus(missing = false, refused?: string, exhausted = false): void {
   if (!board) return;
+  const total = fourRobots.checked ? 4 : 5;
   const count = Object.values(robots).filter(Boolean).length;
-  boardStatus.textContent = missing
-    ? `${count} of 5 robots — drag the missing one onto the board.`
-    : exhausted
-      ? "No answer found within the search budget — this board is too hard for the engine's limit."
-      : `${count} of 5 robots · drag any of them to correct it.`;
+  const hint = fixCorners.checked ? "drag the corners if it looks off" : "drag any of them to correct it";
+
+  if (missing) {
+    photoStatus.textContent = `${count} of ${total} robots — drag the missing one onto the board.`;
+  } else if (refused) {
+    photoStatus.textContent = `This board cannot be solved here: ${refused}.`;
+  } else if (exhausted) {
+    photoStatus.textContent = `${count} of ${total} robots · no answer within the search budget.`;
+  } else {
+    photoStatus.textContent = `${count} of ${total} robots · ${hint}.`;
+  }
 }
 
 function applySolution(solution: Solution | null): void {
