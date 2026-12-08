@@ -13,4 +13,4 @@ export {
   type RobotColor,
 } from "./types.js";
 export { ROBOT_COLORS_CSS } from "./boardPreview.js";
-export { boardOf, mountPuzzle, stepsOf, type MountedPuzzle } from "./puzzle.js";
+export { boardOf, mountBoard, mountPuzzle, stepsOf, type MountedPuzzle } from "./puzzle.js";

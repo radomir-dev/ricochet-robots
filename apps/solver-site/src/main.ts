@@ -2,7 +2,13 @@ import type { SolveRequest, SolveResponse } from "ricochet-robots-solver/protoco
 import { parsePuzzle, type Puzzle } from "ricochet-robots-core";
 import "ricochet-robots-board/board.css";
 import "ricochet-robots-board/player.css";
-import { mountPuzzle, stepsOf, type MountedPuzzle } from "ricochet-robots-board";
+import {
+  SolutionPlayer,
+  boardOf,
+  mountBoard,
+  stepsOf,
+  type HtmlBoard,
+} from "ricochet-robots-board";
 import twoMoves from "../../../packages/bench/corpus/two-moves.json";
 import mirrorBounce from "../../../packages/bench/corpus/mirror-bounce.json";
 import openEast from "../../../packages/bench/corpus/open-east.json";
@@ -20,7 +26,8 @@ const result = document.querySelector<HTMLElement>("#result")!;
 const boardHost = document.querySelector<HTMLElement>("#board-host")!;
 const playerHost = document.querySelector<HTMLElement>("#player")!;
 
-let mounted: MountedPuzzle | null = null;
+let view: HtmlBoard | null = null;
+let player: SolutionPlayer | null = null;
 
 for (const board of boards) select.add(new Option(`${board.id} — ${board.expected} moves`, board.id));
 select.addEventListener("change", () => show(boards.find((board) => board.id === select.value) ?? boards[0]));
@@ -68,11 +75,19 @@ function show(board: (typeof boards)[number]) {
   status.textContent = "ready";
   result.replaceChildren();
   clearBoard();
+  preview(parsePuzzle(board));
+}
+
+/** The board is drawn as soon as a puzzle is picked, before anything is solved. */
+function preview(puzzle: Puzzle): void {
+  if (puzzle.width !== 16 || puzzle.height !== 16) return;
+  view = mountBoard(boardHost, puzzle);
 }
 
 function clearBoard(): void {
-  mounted?.board.destroy();
-  mounted = null;
+  view?.destroy();
+  view = null;
+  player = null;
   boardHost.replaceChildren();
   playerHost.hidden = true;
 }
@@ -96,11 +111,10 @@ function render(puzzle: Puzzle, answer: Extract<SolveResponse, { ok: true }>["an
     result.append(note);
   }
   if (moves?.length && puzzle.width === 16 && puzzle.height === 16) {
-    clearBoard();
-    const board = mountPuzzle(boardHost, playerHost, puzzle);
-    mounted = board;
+    if (!view) preview(puzzle);
+    player ??= new SolutionPlayer(playerHost, view!, () => boardOf(puzzle).robots);
     playerHost.hidden = false;
-    board.player.setSolution({ moves: moves.length, steps: stepsOf(puzzle, moves) });
+    player.setSolution({ moves: moves.length, steps: stepsOf(puzzle, moves) });
   }
 
   result.append(credit(solver.url));

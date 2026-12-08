@@ -45,12 +45,10 @@ export interface MountedPuzzle {
   player: SolutionPlayer;
 }
 
-/** A board and its player over the same puzzle, ready to be handed a solution. */
-export function mountPuzzle(host: HTMLElement, playerHost: HTMLElement, puzzle: Puzzle): MountedPuzzle {
+/** The board alone, for showing a puzzle before anything has been solved. */
+export function mountBoard(host: HTMLElement, puzzle: Puzzle): HtmlBoard {
   const mounted = new HtmlBoard(host, () => undefined);
-  const start = boardOf(puzzle);
-
-  mounted.setRobots(new ImageData(800, 800), start);
+  mounted.setRobots(new ImageData(800, 800), boardOf(puzzle));
   mounted.setShowPhoto(false);
   mounted.setTarget(puzzle.target.cell, puzzle.target.robot ?? "any");
   mounted.setMirrors(
@@ -61,9 +59,14 @@ export function mountPuzzle(host: HTMLElement, playerHost: HTMLElement, puzzle: 
       colour: mirror.robot ?? "black",
     })),
   );
+  return mounted;
+}
 
-  const player = new SolutionPlayer(playerHost, mounted, () => start.robots);
-  return { board: mounted, player };
+/** A board and its player over the same puzzle, ready to be handed a solution. */
+export function mountPuzzle(host: HTMLElement, playerHost: HTMLElement, puzzle: Puzzle): MountedPuzzle {
+  const board = mountBoard(host, puzzle);
+  const player = new SolutionPlayer(playerHost, board, () => boardOf(puzzle).robots);
+  return { board, player };
 }
 
 export type { Cell };
