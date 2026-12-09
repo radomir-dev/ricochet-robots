@@ -155,14 +155,11 @@ export function Vision() {
           Ricochet Robots was designed by Alex Randolph. It is published by Ravensburger and Hans im Glück, in English
           by Rio Grande Games. This is an unofficial project, unaffiliated with them.
         </p>
+        <div className="marks">
+          <a href="https://radomir.dev/">author: radomir.dev</a>
+          <a href={`${github}/releases/tag/v${__VERSION__}`}>v{__VERSION__}</a>
+        </div>
       </footer>
-
-      <a className="mark author" href="https://radomir.dev/">
-        author: radomir.dev
-      </a>
-      <a className="mark version" href={`${github}/releases/tag/v${__VERSION__}`}>
-        v{__VERSION__}
-      </a>
     </main>
   );
 }
