@@ -1,0 +1,7 @@
+{
+  "queue": "labelled",
+  "approval": "green",
+  "owner": "tiriana",
+  "maxInFlight": 1,
+  "acceptance": "npm ci && for engine in engines/*/; do if [ -f \"$engine/build.sh\" ]; then sh \"$engine/build.sh\"; fi; done && npm run typecheck && npm test"
+}
