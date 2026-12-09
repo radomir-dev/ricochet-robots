@@ -6,6 +6,10 @@ import photoImage from "./photo.webp";
 import "./home.css";
 
 const github = `https://github.com/${__REPO__}`;
+// A preview names its pull request, a release names its tag.
+const versionHref = __VERSION__.startsWith("pr-")
+  ? `${github}/pull/${__VERSION__.slice(3)}`
+  : `${github}/releases/tag/v${__VERSION__}`;
 const sample = "2026-08-17_IMG_20260817_232701878_MP";
 
 export function Home() {
@@ -102,7 +106,7 @@ export function Home() {
         </p>
         <div className="marks">
           <a href="https://radomir.dev/">author: radomir.dev</a>
-          <a href={`${github}/releases/tag/v${__VERSION__}`}>v{__VERSION__}</a>
+          <a href={versionHref}>v{__VERSION__}</a>
         </div>
       </footer>
     </div>

@@ -9,6 +9,10 @@ import { mountVision, type VisionController } from "./controller";
 import type { VisionLink } from "./link";
 
 const github = `https://github.com/${__REPO__}`;
+// A preview names its pull request, a release names its tag.
+const versionHref = __VERSION__.startsWith("pr-")
+  ? `${github}/pull/${__VERSION__.slice(3)}`
+  : `${github}/releases/tag/v${__VERSION__}`;
 
 const parsers = {
   sample: parseAsString.withDefault(""),
@@ -157,7 +161,7 @@ export function Vision() {
         </p>
         <div className="marks">
           <a href="https://radomir.dev/">author: radomir.dev</a>
-          <a href={`${github}/releases/tag/v${__VERSION__}`}>v{__VERSION__}</a>
+          <a href={versionHref}>v{__VERSION__}</a>
         </div>
       </footer>
     </main>
