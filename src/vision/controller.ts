@@ -7,9 +7,9 @@ import { HtmlBoard } from "../board/index.js";
 import "../board/board.css";
 import { SolutionPlayer, type Solution } from "../board/index.js";
 import { openSymbolPicker, type SymbolChoice } from "./ui/symbolPicker";
-import { useCheckbox, useLocalStorage } from "./ui/userPrefs";
 import { scanPhoto, solveBoard } from "./browser/api";
 import { decodeBoard, encodeBoard, scanOf, type BoardState } from "./share/boardLink";
+import { linkKey, type VisionLink } from "./link";
 import { BUCKETS, bucketOf, DEPTHS, FOUR_ROBOTS, stem, type Bucket } from "./samples";
 
 interface Scan {
@@ -28,14 +28,31 @@ interface Scan {
   warped: string;
 }
 
-export function mountVision(_root: HTMLElement): () => void {
+export interface VisionPrefs {
+  showPhoto: boolean;
+  fixCorners: boolean;
+}
+
+export interface VisionOptions {
+  link: VisionLink;
+  prefs: VisionPrefs;
+  onLink: (link: VisionLink) => void;
+  onPrefs: (patch: Partial<VisionPrefs>) => void;
+}
+
+export interface VisionController {
+  open: (link: VisionLink) => Promise<void>;
+  setPrefs: (prefs: VisionPrefs) => void;
+  destroy: () => void;
+}
+
+export function mountVision(root: HTMLElement, options: VisionOptions): VisionController {
   function required<T extends Element>(selector: string): T {
-    const element = document.querySelector<T>(selector);
+    const element = root.querySelector<T>(selector);
     if (!element) throw new Error(`${selector} is missing`);
     return element;
   }
 
-  const cameraInput = required<HTMLInputElement>("#camera-input");
   const uploadInput = required<HTMLInputElement>("#upload-input");
   const photoCanvas = required<HTMLCanvasElement>("#photo");
   const photoPlaceholder = required<HTMLParagraphElement>("#photo-placeholder");
@@ -56,8 +73,8 @@ export function mountVision(_root: HTMLElement): () => void {
   let photo: ImageData | null = null;
   /** The sample photo this view opened, so a link can point at it again. */
   let linkedSample: string | null = null;
-  /** True while the page is applying its own hash, so it does not write it back. */
   let applyingLink = false;
+  let lastLink = "";
   let scan: Scan | null = null;
   let picker: CornerPicker | null = null;
   let board: Board | null = null;
@@ -99,27 +116,18 @@ export function mountVision(_root: HTMLElement): () => void {
     return picked;
   }
 
-  cameraInput.addEventListener("change", () => {
-    const picked = chosenFile(cameraInput);
-    if (picked) void startPhoto(picked);
-  });
-
   uploadInput.addEventListener("change", () => {
     const picked = chosenFile(uploadInput);
     if (picked) void startPhoto(picked);
   });
 
-  const cameraButton = required<HTMLLabelElement>("#camera-button");
   const pasteHint = required<HTMLParagraphElement>("#paste-hint");
   const samplesButton = required<HTMLButtonElement>("#samples-open");
   const samplesDialog = required<HTMLDialogElement>("#samples-dialog");
   const samplesGroups = required<HTMLDivElement>("#samples-groups");
 
-  // A phone is the only thing that should offer the camera, and only if it has one. The paste
-  // hint is the opposite: it means nothing on a touch screen.
+  // The paste hint means nothing on a touch screen.
   const touchScreen = window.matchMedia("(pointer: coarse)").matches;
-  const hasCamera = Boolean(navigator.mediaDevices) && "getUserMedia" in navigator.mediaDevices;
-  cameraButton.hidden = !(touchScreen && hasCamera);
   pasteHint.hidden = touchScreen;
 
   samplesButton.addEventListener("click", () => {
@@ -200,7 +208,7 @@ export function mountVision(_root: HTMLElement): () => void {
     image.loading = "lazy";
     image.alt = "";
     image.src = __STATIC__
-      ? `samples/${sample.thumb ?? sample.file}`
+      ? sampleUrl(sample.thumb ?? sample.file)
       : `/api/image/${encodeURIComponent(sample.file)}?w=200`;
 
     const depth = DEPTHS[stem(sample.file)];
@@ -223,8 +231,13 @@ export function mountVision(_root: HTMLElement): () => void {
     return item;
   }
 
+  /** Static samples live under the app's base, wherever that is: /vision may lose its slash. */
+  function sampleUrl(path: string): string {
+    return `${import.meta.env.BASE_URL}vision/samples/${path.replace(/^samples\//, "")}`;
+  }
+
   async function staticSamples(): Promise<Sample[]> {
-    const response = await fetch("samples/manifest.json");
+    const response = await fetch(sampleUrl("manifest.json"));
     if (!response.ok) return [];
     const entries = (await response.json()) as Array<{ file: string; thumb: string }>;
     return entries.map((entry) => ({ file: `samples/full/${entry.file}`, thumb: entry.thumb }));
@@ -233,7 +246,7 @@ export function mountVision(_root: HTMLElement): () => void {
   async function openSample(file: string): Promise<void> {
     linkedSample = stem(file);
     try {
-      const source = __STATIC__ ? file : `/api/image/${encodeURIComponent(file)}`;
+      const source = __STATIC__ ? sampleUrl(file) : `/api/image/${encodeURIComponent(file)}`;
       const response = await fetch(source);
       if (!response.ok) throw new Error(await response.text());
       const blob = await response.blob();
@@ -258,8 +271,8 @@ export function mountVision(_root: HTMLElement): () => void {
     playerHost.hidden = true;
     credit.hidden = true;
     const url = URL.createObjectURL(picked);
-    const image = new Image();
-    image.onload = async () => {
+    try {
+      const image = await loadImage(url);
       photoCanvas.hidden = false;
       photoPlaceholder.hidden = true;
       picker?.destroy();
@@ -286,11 +299,19 @@ export function mountVision(_root: HTMLElement): () => void {
         await runScan(null);
       } catch (error) {
         photoStatus.textContent = `Upload failed: ${String(error)}`;
-      } finally {
-        URL.revokeObjectURL(url);
       }
-    };
-    image.src = url;
+    } finally {
+      URL.revokeObjectURL(url);
+    }
+  }
+
+  function loadImage(url: string): Promise<HTMLImageElement> {
+    return new Promise((done, reject) => {
+      const image = new Image();
+      image.onload = () => done(image);
+      image.onerror = () => reject(new Error("the photo could not be decoded"));
+      image.src = url;
+    });
   }
 
   function onCornersMoved(): void {
@@ -317,7 +338,7 @@ export function mountVision(_root: HTMLElement): () => void {
       applySolution(result.solution);
       photosAvailable(true);
       if (!result.solution) void resolve();
-      writeHash();
+      syncLink();
     } catch (error) {
       photoStatus.textContent = `Scan failed: ${String(error)}`;
     }
@@ -404,15 +425,17 @@ export function mountVision(_root: HTMLElement): () => void {
     photoPlaceholder.hidden = Boolean(scan) || photoMode;
   }
 
-  const showPhotoPref = useLocalStorage("show-photo", () => !window.matchMedia("(max-width: 900px)").matches);
-  const stopShowPhoto = useCheckbox(showPhoto, showPhotoPref);
-  view.setShowPhoto(showPhotoPref.get());
-  const stopShowPhotoPref = showPhotoPref.subscribe((value) => {
-    view.setShowPhoto(value);
-    writeHash();
+  showPhoto.checked = options.prefs.showPhoto;
+  fixCorners.checked = options.prefs.fixCorners;
+  view.setShowPhoto(options.prefs.showPhoto);
+
+  showPhoto.addEventListener("change", () => {
+    view.setShowPhoto(showPhoto.checked);
+    options.onPrefs({ showPhoto: showPhoto.checked });
   });
   fixCorners.addEventListener("change", () => {
     if (fixCorners.checked && picker) picker.setCorners(picker.corners);
+    options.onPrefs({ fixCorners: fixCorners.checked });
     paintVisibility();
     updateStatus();
   });
@@ -425,6 +448,7 @@ export function mountVision(_root: HTMLElement): () => void {
       if (!fixCorners.checked) return;
       if (!(event.target as Element | null)?.closest(".player-play")) return;
       fixCorners.checked = false;
+      options.onPrefs({ fixCorners: false });
       paintVisibility();
       updateStatus();
     },
@@ -434,7 +458,11 @@ export function mountVision(_root: HTMLElement): () => void {
   /* A board can be tried with four robots: the black one comes off, and his engine parks the spare
      in the sealed centre. It is a what-if, so it is off until asked for. */
   fourRobots.addEventListener("change", () => {
-    writeHash();
+    syncLink();
+    applyFourRobots();
+  });
+
+  function applyFourRobots(): void {
     if (!scan || !board) return;
     // Remove the key rather than null it: the board parks any robot it is given as absent, and a
     // parked black would sit in the row along the bottom as if it were still in the game.
@@ -446,10 +474,10 @@ export function mountVision(_root: HTMLElement): () => void {
     paintBoard();
     updateStatus();
     void resolve();
-  });
+  }
 
   function onRobotMoved(): void {
-    writeHash();
+    syncLink();
     const picked = view.getRobots();
     player.stop();
     robots = picked as typeof robots;
@@ -458,17 +486,34 @@ export function mountVision(_root: HTMLElement): () => void {
   }
 
   /**
-   * Deep links live in the fragment: `#sample=<stem>` for one of ours, `#b=<board>` for a board
-   * read somewhere else, and `v=<bits>` for the toggles. A fragment is never sent to the server,
-   * so Pages' trailing-slash redirects cannot eat it.
+   * Deep links are query parameters: `sample=<stem>` for one of ours, `board=<code>` for a board
+   * read somewhere else, and `robots=4` for the four-robot what-if.
    */
-  function writeHash(): void {
+  function linkOf(): VisionLink {
+    return {
+      sample: linkedSample,
+      board: linkedSample ? null : encodeBoard(snapshotOf()),
+      robots: fourRobots.checked,
+    };
+  }
+
+  function syncLink(): void {
     if (applyingLink || !scan) return;
-    const bits = `${Number(showPhotoPref.get())}${Number(fourRobots.checked)}`;
-    const at = linkedSample ? `sample=${encodeURIComponent(linkedSample)}` : `b=${encodeBoard(snapshotOf())}`;
-    const hash = `#${at}&v=${bits}`;
-    if (location.hash === hash) return;
-    history.replaceState(null, "", `${location.pathname}${location.search}${hash}`);
+    const next = linkOf();
+    const key = linkKey(next);
+    if (key === lastLink) return;
+    lastLink = key;
+    options.onLink(next);
+  }
+
+  function linkUrl(link: VisionLink): string {
+    const url = new URL(location.href);
+    url.hash = "";
+    for (const name of ["sample", "board", "robots"]) url.searchParams.delete(name);
+    if (link.sample) url.searchParams.set("sample", link.sample);
+    else if (link.board) url.searchParams.set("board", link.board);
+    if (link.robots) url.searchParams.set("robots", "4");
+    return url.toString();
   }
 
   function snapshotOf(): BoardState {
@@ -483,13 +528,14 @@ export function mountVision(_root: HTMLElement): () => void {
   }
 
   /** A board with no photo behind it: the photo toggles grey out until a photo arrives. */
-  function photosAvailable(has: boolean): void {
+  function photosAvailable(has: boolean, clear = true): void {
     showPhoto.disabled = !has;
     fixCorners.disabled = !has;
-    if (!has) {
+    if (!has && clear) {
       showPhoto.checked = false;
       view.setShowPhoto(false);
       fixCorners.checked = false;
+      options.onPrefs({ showPhoto: false, fixCorners: false });
     }
   }
 
@@ -521,33 +567,40 @@ export function mountVision(_root: HTMLElement): () => void {
     void resolve();
   }
 
-  async function applyHash(): Promise<void> {
-    const hash = location.hash.replace(/^#/, "");
-    if (!hash) return;
-    const params = new URLSearchParams(hash);
+  async function open(next: VisionLink): Promise<void> {
+    const key = linkKey(next);
+    if (key === lastLink) return;
+    lastLink = key;
     applyingLink = true;
     try {
-      const bits = params.get("v");
-      if (bits && /^[01]{2}$/.test(bits)) {
-        showPhotoPref.set(bits[0] === "1");
-        fourRobots.checked = bits[1] === "1";
-      }
-
-      const board = params.get("b");
-      if (board) {
-        const state = decodeBoard(board);
+      fourRobots.checked = next.robots;
+      if (next.board) {
+        const state = decodeBoard(next.board);
         if (state) openSnapshot(state);
-        if (fourRobots.checked) fourRobots.dispatchEvent(new Event("change"));
+        applyFourRobots();
         return;
       }
 
-      const sample = params.get("sample");
-      if (sample) {
-        const match = (await listSamples()).find((one) => stem(one.file) === sample);
+      if (next.sample) {
+        const match = (await listSamples()).find((one) => stem(one.file) === next.sample);
         if (match) await openSample(match.file);
+        applyFourRobots();
       }
     } finally {
       applyingLink = false;
+    }
+  }
+
+  function setPrefs(next: VisionPrefs): void {
+    if (showPhoto.checked !== next.showPhoto) {
+      showPhoto.checked = next.showPhoto;
+      view.setShowPhoto(next.showPhoto);
+    }
+    if (fixCorners.checked !== next.fixCorners) {
+      fixCorners.checked = next.fixCorners;
+      if (next.fixCorners && picker) picker.setCorners(picker.corners);
+      paintVisibility();
+      updateStatus();
     }
   }
 
@@ -561,8 +614,8 @@ export function mountVision(_root: HTMLElement): () => void {
 
   copyLinkButton.addEventListener("click", async () => {
     if (!scan) return;
-    writeHash();
-    const url = `${location.origin}${location.pathname}${location.search}${location.hash}`;
+    syncLink();
+    const url = linkUrl(linkOf());
     try {
       await withTimeout(navigator.clipboard.writeText(url), 1200);
       copyLinkButton.textContent = "Copied";
@@ -645,7 +698,9 @@ export function mountVision(_root: HTMLElement): () => void {
     if (!board) return;
     const total = fourRobots.checked ? 4 : 5;
     const count = Object.values(robots).filter(Boolean).length;
-    const hint = fixCorners.checked ? "drag the corners if it looks off" : "drag any of them to correct it";
+    const hint = fixCorners.checked
+      ? "move a corner if the photo looks off"
+      : "move any robot we placed in the wrong spot";
 
     if (missing) {
       photoStatus.textContent = `${count} of ${total} robots — drag the missing one onto the board.`;
@@ -693,16 +748,18 @@ export function mountVision(_root: HTMLElement): () => void {
     ];
   }
 
-  photosAvailable(false);
-  void applyHash().catch((error) => console.error("the link could not be opened", error));
+  photosAvailable(false, false);
+  void open(options.link).catch((error) => console.error("the link could not be opened", error));
 
-  return () => {
-    document.removeEventListener("paste", onPaste);
-    window.clearTimeout(timer);
-    stopShowPhoto();
-    stopShowPhotoPref();
-    picker?.destroy();
-    player.destroy();
-    view.destroy();
+  return {
+    open,
+    setPrefs,
+    destroy: () => {
+      document.removeEventListener("paste", onPaste);
+      window.clearTimeout(timer);
+      picker?.destroy();
+      player.destroy();
+      view.destroy();
+    },
   };
 }
