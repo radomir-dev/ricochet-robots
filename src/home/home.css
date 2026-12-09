@@ -29,6 +29,7 @@
 .pair img {
   display: block;
   width: 100%;
+  height: auto;
   aspect-ratio: 1;
   object-fit: cover;
   border: 1px solid var(--ink);
@@ -37,17 +38,12 @@
 }
 
 .arrow {
-  display: grid;
-  place-items: center;
-  width: 2.4rem;
-  height: 2.4rem;
-  border-radius: 50%;
-  background: var(--accent);
-  color: var(--paper);
+  color: var(--muted);
   font:
-    700 1.3rem/1 ui-serif,
-    Georgia,
-    serif;
+    1.7rem/1 ui-monospace,
+    "SF Mono",
+    Menlo,
+    monospace;
 }
 
 @media (max-width: 640px) {
