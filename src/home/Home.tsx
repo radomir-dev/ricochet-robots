@@ -5,7 +5,7 @@ import boardImage from "./board.webp";
 import photoImage from "./photo.webp";
 import "./home.css";
 
-const sample = "2026-08-17_IMG_20260817_232701878_MP";
+const sample = "2023-02-21_IMG_2276";
 
 export function Home() {
   usePageMeta({
@@ -42,7 +42,7 @@ export function Home() {
             </p>
             <div className="actions">
               <Link className="primary" to="/vision">
-                Open the reader
+                Give it a try
               </Link>
               <Link className="secondary" to={`/vision?sample=${sample}`}>
                 Try a sample
