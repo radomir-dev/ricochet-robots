@@ -1,8 +1,6 @@
 name: ci
 
 on:
-  push:
-    branches: [main]
   pull_request:
   workflow_dispatch:
 
@@ -35,16 +33,16 @@ jobs:
         with:
           path: |
             ~/.cargo/registry
-            packages/adapters/engines/lireer-rust/target
-            packages/adapters/engines/*/vendor
-          key: engines-${{ hashFiles('packages/adapters/engines/*/build.sh') }}
+            engines/lireer-rust/target
+            engines/*/vendor
+          key: engines-${{ hashFiles('engines/*/build.sh') }}
 
       - run: npm ci
 
       # Built here, so a first-run compile cannot eat an adapter's solve timeout.
       - name: Build the engines
         run: |
-          for engine in packages/adapters/engines/*/; do
+          for engine in engines/*/; do
             if [ -f "$engine/build.sh" ]; then sh "$engine/build.sh"; fi
           done
 

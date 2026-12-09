@@ -1,0 +1,151 @@
+:root {
+  color-scheme: light dark;
+  --bg: #fbfaf7;
+  --fg: #1c1b19;
+  --muted: #6b675f;
+  --rule: #e2ded4;
+  --accent: #b03a2e;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #16151a;
+    --fg: #eae7df;
+    --muted: #9a958a;
+    --rule: #2b2930;
+    --accent: #e8836f;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0 auto;
+  padding: 4rem 1.5rem 6rem;
+  max-width: 42rem;
+  background: var(--bg);
+  color: var(--fg);
+  font:
+    17px/1.65 ui-sans-serif,
+    system-ui,
+    -apple-system,
+    "Segoe UI",
+    Roboto,
+    sans-serif;
+}
+
+a {
+  color: var(--accent);
+  text-underline-offset: 2px;
+}
+
+a:hover {
+  text-decoration-thickness: 2px;
+}
+
+h1 {
+  font-size: 2rem;
+  line-height: 1.15;
+  margin: 0 0 0.35rem;
+  letter-spacing: -0.02em;
+}
+
+h2 {
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.09em;
+  color: var(--muted);
+  margin: 3rem 0 0.9rem;
+}
+
+p {
+  margin: 0 0 1rem;
+}
+
+ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+li {
+  padding: 1rem 0;
+  border-top: 1px solid var(--rule);
+}
+
+li:last-child {
+  border-bottom: 1px solid var(--rule);
+}
+
+.name {
+  font-weight: 600;
+}
+
+.what {
+  color: var(--muted);
+  display: block;
+  margin-top: 0.15rem;
+}
+
+.lede {
+  color: var(--muted);
+  font-size: 1.05rem;
+}
+
+footer {
+  margin-top: 3.5rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--rule);
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.source {
+  position: fixed;
+  top: 0.9rem;
+  right: 1rem;
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 50%;
+  color: var(--muted);
+  background: color-mix(in oklab, var(--bg) 80%, transparent);
+}
+
+.source:hover {
+  color: var(--fg);
+}
+
+.source svg {
+  width: 1.25rem;
+  height: 1.25rem;
+  fill: currentColor;
+}
+
+.mark {
+  position: fixed;
+  bottom: 0.75rem;
+  font:
+    11px/1.4 ui-monospace,
+    "SF Mono",
+    Menlo,
+    monospace;
+  color: var(--muted);
+  opacity: 0.7;
+  text-decoration: none;
+}
+
+.mark:hover {
+  opacity: 1;
+}
+
+.mark.author {
+  right: 1rem;
+}
+
+.mark.version {
+  left: 1rem;
+}

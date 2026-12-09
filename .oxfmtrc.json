@@ -1,0 +1,15 @@
+{
+  "$schema": "./node_modules/oxfmt/configuration_schema.json",
+  "printWidth": 120,
+  "ignorePatterns": [
+    "engines/**",
+    "corpus/**",
+    "vendor/**",
+    "dist/**",
+    "coverage/**",
+    "node_modules/**",
+    "samples/**",
+    "review-notes.json",
+    "package-lock.json"
+  ]
+}

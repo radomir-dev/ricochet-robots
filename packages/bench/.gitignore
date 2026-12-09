@@ -1,6 +1,0 @@
-node_modules/
-dist/
-.slim/
-.slim-*/
-results/
-*.log
