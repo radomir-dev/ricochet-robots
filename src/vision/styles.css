@@ -18,6 +18,7 @@
   display: grid;
   gap: 1rem;
   margin-top: 0.4rem;
+  justify-items: center;
 }
 
 .visually-hidden {
@@ -457,10 +458,21 @@ body:has(.samples-dialog[open]) {
     grid-template-columns: minmax(0, 1fr) 17rem;
     gap: 1.6rem;
     align-items: start;
+    justify-items: start;
+  }
+
+  /* Nothing solved yet: one column, centred, so the empty stage is not pushed to one side. */
+  .desk:not(:has(#player:not([hidden]))) {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+  }
+
+  .board-area {
+    width: min(100%, calc(100dvh - 27rem));
   }
 
   .photo-box {
-    width: min(100%, calc(100dvh - 27rem));
+    width: 100%;
   }
 
   .side .player-steps {
