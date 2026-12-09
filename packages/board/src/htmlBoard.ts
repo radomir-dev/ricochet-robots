@@ -58,6 +58,19 @@ function lightSide(x: number, y: number, size: number): string {
   return `${x < size / 2 ? "l" : "r"}${y < size / 2 ? "t" : "b"}`;
 }
 
+const TILE_ROWS = ["01010101", "11000011", "01001101", "11001010"]; // printed floor tile: 1 leans "/", 0 leans "\"
+const TILE_ROW_ORDER = [0, 1, 2, 3, 1, 2, 3, 0];
+
+function slashStripe(x: number, y: number, size: number): boolean {
+  if (size !== SIZE) return (x + y) % 2 === 1;
+  const half = SIZE / 2;
+  const col = x < half ? x : SIZE - 1 - x;
+  const row = y < half ? y : SIZE - 1 - y;
+  const value = TILE_ROWS[TILE_ROW_ORDER[row]][col] === "1";
+  const swapped = (x >= half) !== (y >= half);
+  return value !== swapped;
+}
+
 interface TargetMark {
   cell: { x: number; y: number };
   colour: RobotColor | "any";
@@ -490,7 +503,7 @@ export class HtmlBoard implements RobotSurface {
       for (let y = 0; y < this.size; y++) {
         for (let x = 0; x < this.size; x++) {
           const cell = document.createElement("div");
-          cell.className = (x + y) % 2 === 1 ? "hb-cell alt" : "hb-cell";
+          cell.className = slashStripe(x, y, this.size) ? "hb-cell alt" : "hb-cell";
           cell.dataset.quadrant = this.quarterOf(x, y) ?? "";
           cell.dataset.light = lightSide(x, y, this.size);
           this.positionCell(cell, { x, y });
