@@ -18,16 +18,16 @@ like.
 
 ## Commands
 
-| Command | What it does |
-| --- | --- |
-| `rrb harvest` | Solve the puzzle directories with every solver and save the answers. |
-| `rrb generate [--count n] [--seed n]` | Write proven positions on stock boards to `corpus/tournament`. |
-| `rrb report [--from latest\|<file>]` | Render a saved run. Never solves. |
-| `rrb runs` | List the saved runs, newest first. |
-| `rrb solvers` | List the built-in solver and every adapter, with the scope each one declares. |
-| `rrb puzzles [dir[,dir]]` | List the puzzles in the given directories. |
-| `rrb solve --puzzle f.json [--solver name]` | Solve one puzzle and print the move list plus the replay verdict. |
-| `rrb validate --puzzle f.json --solution s.json` | Replay a move list from anywhere and report whether it is legal. |
+| Command                                          | What it does                                                                  |
+| ------------------------------------------------ | ----------------------------------------------------------------------------- |
+| `rrb harvest`                                    | Solve the puzzle directories with every solver and save the answers.          |
+| `rrb generate [--count n] [--seed n]`            | Write proven positions on stock boards to `corpus/tournament`.                |
+| `rrb report [--from latest\|<file>]`             | Render a saved run. Never solves.                                             |
+| `rrb runs`                                       | List the saved runs, newest first.                                            |
+| `rrb solvers`                                    | List the built-in solver and every adapter, with the scope each one declares. |
+| `rrb puzzles [dir[,dir]]`                        | List the puzzles in the given directories.                                    |
+| `rrb solve --puzzle f.json [--solver name]`      | Solve one puzzle and print the move list plus the replay verdict.             |
+| `rrb validate --puzzle f.json --solution s.json` | Replay a move list from anywhere and report whether it is legal.              |
 
 ## How results are ranked
 
@@ -128,19 +128,19 @@ not use; the result is shown as `–` and reported as `declined`, not as an erro
 Ten boards photographed at the table, three small hand-made ones, nine cut down to four
 robots, and one board that an exhaustive search cannot finish.
 
-| Puzzle | Photo | Target | Mirrors | 4 robots |
-| --- | --- | --- | --- | --- |
-| `mirror-tangle` | `2023-01-15_IMG_20230115_012853.jpg` | red hex | 8, all over | 7 |
-| `mirror-diagonal` | `2023-03-10_IMG_2381.jpg` | red square | 4, along a diagonal | 8 |
-| `mirror-scatter` | `2026-03-28_IMG_20260328_125726256.jpg` | red circle | 8, all over | 7 |
-| `open-south` | `2026-06-22_IMG_9927.jpg` | red square | none | 5 |
-| `open-north` | `2026-09-03_IMG_0593.jpg` | red square | none | 8 |
-| `open-east` | `upload-20261205043403-dmga.jpg` | red hex | none | 5 |
-| `open-twin` | `upload-20261205045220-hog6.jpg` | red hex | none | 6 |
-| `mirror-pair-south` | `upload-20261205043422-bbhe.jpg` | red hex | 2, south half | 6 |
-| `mirror-pair-north` | `upload-20261205045153-w3hp.jpg` | red square | 2, north half | 7 |
-| `mirror-pair-east` | `2026-05-08_IMG_9627.jpg` | red hex | 2, east half | — |
-| `one-move`, `two-moves`, `mirror-bounce` | — | hand-made | 0, 0, 1 | — |
+| Puzzle                                   | Photo                                   | Target     | Mirrors             | 4 robots |
+| ---------------------------------------- | --------------------------------------- | ---------- | ------------------- | -------- |
+| `mirror-tangle`                          | `2023-01-15_IMG_20230115_012853.jpg`    | red hex    | 8, all over         | 7        |
+| `mirror-diagonal`                        | `2023-03-10_IMG_2381.jpg`               | red square | 4, along a diagonal | 8        |
+| `mirror-scatter`                         | `2026-03-28_IMG_20260328_125726256.jpg` | red circle | 8, all over         | 7        |
+| `open-south`                             | `2026-06-22_IMG_9927.jpg`               | red square | none                | 5        |
+| `open-north`                             | `2026-09-03_IMG_0593.jpg`               | red square | none                | 8        |
+| `open-east`                              | `upload-20261205043403-dmga.jpg`        | red hex    | none                | 5        |
+| `open-twin`                              | `upload-20261205045220-hog6.jpg`        | red hex    | none                | 6        |
+| `mirror-pair-south`                      | `upload-20261205043422-bbhe.jpg`        | red hex    | 2, south half       | 6        |
+| `mirror-pair-north`                      | `upload-20261205045153-w3hp.jpg`        | red square | 2, north half       | 7        |
+| `mirror-pair-east`                       | `2026-05-08_IMG_9627.jpg`               | red hex    | 2, east half        | —        |
+| `one-move`, `two-moves`, `mirror-bounce` | —                                       | hand-made  | 0, 0, 1             | —        |
 
 The photos are in `ricochet-robots-vision`, which scanned them into boards. Each puzzle file
 records the depth established for it (`expected`), which is what makes a longer answer
@@ -287,13 +287,13 @@ Response on stdout, one line:
 { "depth": 12, "moves": [{ "robot": "red", "dir": "N" }], "complete": true, "states": 12345, "timeMs": 3.4 }
 ```
 
-| Field | Meaning |
-| --- | --- |
-| `depth` | Optimal move count, or `-1` when no solution exists. |
-| `moves` | The move list, or `null` if the solver only reports a depth. |
-| `complete` | `false` when a state or time limit cut the search short. |
-| `states` | Distinct states visited, optional. |
-| `timeMs` | Internal search time, optional; the harness times the process itself. |
+| Field         | Meaning                                                                                |
+| ------------- | -------------------------------------------------------------------------------------- |
+| `depth`       | Optimal move count, or `-1` when no solution exists.                                   |
+| `moves`       | The move list, or `null` if the solver only reports a depth.                           |
+| `complete`    | `false` when a state or time limit cut the search short.                               |
+| `states`      | Distinct states visited, optional.                                                     |
+| `timeMs`      | Internal search time, optional; the harness times the process itself.                  |
 | `unsupported` | Set instead of an answer when the solver cannot represent the puzzle, with the reason. |
 
 Diagnostics belong on stderr, where they are shown if the result cannot be used. An adapter
@@ -366,7 +366,7 @@ it is also a move longer than the optimum, which the harness reports as `subopti
 than smoothing over. The solver is left exactly as it behaves, because that is what it is.
 
 **`src/solvers/subgoals.ts`** decomposes the goal the way Hůla, Adamczyk and Janota describe in
-*Fast Heuristic for Ricochet Robots*: where the target robot cannot reach its tile alone, the
+_Fast Heuristic for Ricochet Robots_: where the target robot cannot reach its tile alone, the
 component graph names a transition a helper can create, and the helper is planned into place —
 recursively, with each robot helping once — before the assisted slide. Plans are executed one
 move at a time and rebuilt whenever a slide stops short, which is how a plan survives the robots
@@ -385,7 +385,7 @@ depths, which is exactly what a benchmark should show.
 
 **`src/solvers/asp/`** and **`src/solvers/pddl/`** ask someone else's solver to do the work:
 `clingo` for an Answer Set Programming encoding of the board in the style of Gebser, Obermeier
-and Schaub's *Ricochet Robots: A Transverse ASP Benchmark* (LPNMR 2013), and Fast Downward for
+and Schaub's _Ricochet Robots: A Transverse ASP Benchmark_ (LPNMR 2013), and Fast Downward for
 a PDDL problem where a slide is free `step` actions and one paid `start-move`. Both are optimal
 by construction and both cost seconds where everything else here costs milliseconds.
 
@@ -402,8 +402,8 @@ export RRB_PDDL_PLANNER="$HOME/.local/share/rrb-tools/bin/python \
 
 Without the variable each falls back to `clingo` and `fast-downward.py` on `PATH`, and with
 neither present they report `unsupported` with the missing command named, so a harvest without
-the tools still finishes. Fast Downward is Helmert et al., *Fast Downward: Multi-agent Planning
-as Heuristic Search* (JAIR 2011).
+the tools still finishes. Fast Downward is Helmert et al., _Fast Downward: Multi-agent Planning
+as Heuristic Search_ (JAIR 2011).
 
 ## Validation
 

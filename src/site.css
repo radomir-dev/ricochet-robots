@@ -1,9 +1,9 @@
 :root {
   color-scheme: light dark;
   --paper: #f4efe4;
-  --ink: #17150f;
-  --muted: #6d6455;
-  --rule: #ddd3c1;
+  --ink: #332c22;
+  --muted: #746a58;
+  --rule: #e0d7c6;
   --accent: #a63a2a;
 }
 
@@ -40,8 +40,8 @@ a {
 
 h1 {
   font-family: ui-serif, Georgia, "Iowan Old Style", "Palatino Linotype", serif;
-  font-weight: 600;
-  letter-spacing: -0.02em;
+  font-weight: 500;
+  letter-spacing: -0.01em;
 }
 
 button,
@@ -76,7 +76,6 @@ button:disabled {
   border-color: var(--ink);
   background: var(--ink);
   color: var(--paper);
-  font-weight: 500;
 }
 
 .primary:hover:not(:disabled) {

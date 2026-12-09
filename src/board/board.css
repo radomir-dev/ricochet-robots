@@ -1,4 +1,7 @@
 .html-board {
+  /* The board is a physical object: no theme or high-contrast mode may repaint it. */
+  forced-color-adjust: none;
+  color-scheme: only light;
   position: relative;
   width: 100%;
   aspect-ratio: 1;
