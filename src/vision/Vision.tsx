@@ -82,14 +82,15 @@ export function Vision() {
       <section className="upload">
         <div className="pick">
           <label className="button primary big" htmlFor="upload-input">
-            Upload, paste or take a photo
+            <span className="when-fine">Upload a photo</span>
+            <span className="when-coarse">Take a photo</span>
           </label>
           <input id="upload-input" className="visually-hidden" type="file" accept="image/*" />
           <button id="samples-open" className="big" type="button">
             Try a sample
           </button>
         </div>
-        <p id="paste-hint" className="paste-hint" hidden>
+        <p id="paste-hint" className="paste-hint">
           or paste a screenshot with <kbd>Ctrl</kbd>+<kbd>V</kbd>
         </p>
         <p id="photo-status" className="status" />

@@ -121,14 +121,9 @@ export function mountVision(root: HTMLElement, options: VisionOptions): VisionCo
     if (picked) void startPhoto(picked);
   });
 
-  const pasteHint = required<HTMLParagraphElement>("#paste-hint");
   const samplesButton = required<HTMLButtonElement>("#samples-open");
   const samplesDialog = required<HTMLDialogElement>("#samples-dialog");
   const samplesGroups = required<HTMLDivElement>("#samples-groups");
-
-  // The paste hint means nothing on a touch screen.
-  const touchScreen = window.matchMedia("(pointer: coarse)").matches;
-  pasteHint.hidden = touchScreen;
 
   samplesButton.addEventListener("click", () => {
     samplesDialog.showModal();
