@@ -1,5 +1,4 @@
 import basicSsl from "@vitejs/plugin-basic-ssl";
-import react from "@vitejs/plugin-react";
 import { execSync } from "node:child_process";
 import { defineConfig } from "vite";
 import { VitePWA } from "vite-plugin-pwa";
@@ -32,7 +31,6 @@ export default defineConfig(({ command }) => {
       __VERSION__: JSON.stringify(version),
     },
     plugins: [
-      react(),
       ...(process.env.HTTPS ? [basicSsl()] : []),
       // The deployed page has never shipped the service worker; keep it that way.
       ...(staticSite
@@ -46,8 +44,8 @@ export default defineConfig(({ command }) => {
                 description: "Read a Ricochet Robots board from a photo and solve it.",
                 display: "standalone",
                 start_url: "vision/",
-                background_color: "#f4efe4",
-                theme_color: "#f4efe4",
+                background_color: "#0b1017",
+                theme_color: "#0b1017",
                 icons: [
                   { src: "icon-192.png", sizes: "192x192", type: "image/png" },
                   { src: "icon-512.png", sizes: "512x512", type: "image/png" },
