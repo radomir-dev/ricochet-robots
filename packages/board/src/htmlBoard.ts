@@ -64,11 +64,14 @@ const TILE_ROW_ORDER = [0, 1, 2, 3, 1, 2, 3, 0];
 function slashStripe(x: number, y: number, size: number): boolean {
   if (size !== SIZE) return (x + y) % 2 === 1;
   const half = SIZE / 2;
-  const col = x < half ? x : SIZE - 1 - x;
-  const row = y < half ? y : SIZE - 1 - y;
+  const right = x >= half;
+  const bottom = y >= half;
+  const turns = right ? (bottom ? 2 : 1) : (bottom ? 3 : 0); // 0 top-left, 1 top-right, 2 bottom-right, 3 bottom-left
+  let col = x - (right ? half : 0);
+  let row = y - (bottom ? half : 0);
+  for (let i = 0; i < turns; i++) [col, row] = [row, half - 1 - col];
   const value = TILE_ROWS[TILE_ROW_ORDER[row]][col] === "1";
-  const swapped = (x >= half) !== (y >= half);
-  return value !== swapped;
+  return turns % 2 === 1 ? !value : value;
 }
 
 interface TargetMark {
