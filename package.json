@@ -1,18 +1,58 @@
 {
   "name": "ricochet-robots",
+  "version": "0.0.0-development",
   "private": true,
+  "description": "Ricochet Robots tools: a photo reader, a solver portfolio and a benchmark",
+  "license": "MIT",
   "type": "module",
-  "workspaces": [
-    "packages/*",
-    "apps/*"
-  ],
   "scripts": {
-    "build": "npm run build -w ricochet-robots-core --if-present && npm run build -w ricochet-robots-board --if-present && npm run build -w ricochet-robots-adapters --if-present && npm run build -w ricochet-robots-solver --if-present",
-    "typecheck": "npm run build -w ricochet-robots-core --if-present && npm run build -w ricochet-robots-board --if-present && npm run build -w ricochet-robots-adapters --if-present && npm run build -w ricochet-robots-solver --if-present && npm run typecheck --workspaces --if-present",
-    "test": "npm run build -w ricochet-robots-core --if-present && npm run build -w ricochet-robots-board --if-present && npm run build -w ricochet-robots-adapters --if-present && npm run build -w ricochet-robots-solver --if-present && npm test --workspaces --if-present",
-    "dev:vision": "npm run dev -w ricochet-robots-vision",
-    "dev:solver": "npm run dev -w ricochet-robots-solver-site",
-    "vision": "tsx apps/vision/tools/cli.ts"
+    "dev": "node src/vision/scripts/dev.mjs",
+    "dev:https": "HTTPS=1 node src/vision/scripts/dev.mjs",
+    "review": "node src/vision/scripts/dev.mjs /review.html",
+    "api": "tsx src/vision/server/main.ts",
+    "build": "node src/vision/scripts/samples.mjs && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:coverage": "vitest run --coverage",
+    "test:mutation": "stryker run",
+    "bench": "tsx src/bench/cli.ts",
+    "vision": "tsx src/vision/tools/cli.ts",
+    "doctor": "node src/vision/scripts/doctor.mjs",
+    "dedupe": "tsx src/vision/tools/dedupe.ts",
+    "robot-eval": "tsx src/vision/tools/robot-eval.ts",
+    "detect": "tsx src/vision/tools/detect.ts",
+    "lint": "oxlint",
+    "format": "oxfmt .",
+    "format:check": "oxfmt --check .",
+    "knip": "knip",
+    "prepare": "lefthook install"
+  },
+  "dependencies": {
+    "ricochetrobots": "^0.1.1"
+  },
+  "devDependencies": {
+    "@stryker-mutator/core": "^10.1.1",
+    "@stryker-mutator/vitest-runner": "^10.1.1",
+    "@types/jsdom": "^30.0.0",
+    "@types/node": "^26.6.11",
+    "@vitejs/plugin-basic-ssl": "^2.3.0",
+    "@vitest/coverage-v8": "^5.1.2",
+    "execa": "^10.2.1",
+    "jsdom": "^31.0.1",
+    "knip": "^6.52.0",
+    "lefthook": "^2.3.1",
+    "listr2": "^11.4.1",
+    "oxfmt": "^0.81.0",
+    "oxlint": "^1.96.0",
+    "oxlint-plugin-complexity": "^4.2.0",
+    "semantic-release": "^25.0.9",
+    "sharp": "^0.35.6",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.1",
+    "vite-plugin-pwa": "^2.0.0",
+    "vitest": "^5.1.2"
   },
   "engines": {
     "node": ">=22"

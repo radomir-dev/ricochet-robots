@@ -1,3 +1,16 @@
 .slim/
 node_modules/
 dist/
+results/
+*.log
+*.local
+coverage/
+.stryker-tmp/
+reports/
+.playwright-mcp/
+samples/custom/
+samples/rectified/
+public/vision/samples/
+engines/*/vendor/DriftingDroids/
+engines/*/vendor/Ricochet/
+engines/*/vendor/ricochet-robot-solver/
