@@ -9,8 +9,16 @@ const versionHref = __VERSION__.startsWith("pr-")
   ? `${github}/pull/${__VERSION__.slice(3)}`
   : `${github}/releases/tag/v${__VERSION__}`;
 
-/** The bar and the footer every page shares; `measure` is the column the page is laid out in. */
-export function Layout({ measure, children }: { measure: "wide" | "narrow"; children: ReactNode }) {
+type LayoutProps = {
+  /** The column the page is laid out in. */
+  measure: "wide" | "narrow";
+  /** The game's credit belongs on the page that introduces it, not inside the tool. */
+  credit?: boolean;
+  children: ReactNode;
+};
+
+/** The bar and the footer every page shares. */
+export function Layout({ measure, credit = false, children }: LayoutProps) {
   return (
     <div className={measure === "narrow" ? "app" : "page"}>
       <header className="bar">
@@ -24,11 +32,13 @@ export function Layout({ measure, children }: { measure: "wide" | "narrow"; chil
 
       {children}
 
-      <footer className="legal">
-        <p>
-          Ricochet Robots was designed by Alex Randolph. It is published by Ravensburger and Hans im Glück, in English
-          by Rio Grande Games. This is an unofficial project, unaffiliated with them.
-        </p>
+      <footer className={credit ? "legal credit" : "legal"}>
+        {credit && (
+          <p>
+            Ricochet Robots was designed by Alex Randolph. It is published by Ravensburger and Hans im Glück, in English
+            by Rio Grande Games. This is an unofficial project, unaffiliated with them.
+          </p>
+        )}
         <div className="marks">
           <a href="https://radomir.dev/">author: radomir.dev</a>
           <a href={versionHref}>v{__VERSION__}</a>

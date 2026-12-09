@@ -149,6 +149,17 @@ input:focus-visible {
   max-width: 62ch;
 }
 
+.legal.credit {
+  margin-top: 4.5rem;
+  padding-top: 2rem;
+}
+
+.legal.credit p {
+  color: var(--ink);
+  font-size: 0.95rem;
+  line-height: 1.6;
+}
+
 .legal .marks {
   display: flex;
   flex-wrap: wrap;

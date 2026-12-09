@@ -9,33 +9,18 @@ const sample = "2026-08-17_IMG_20260817_232701878_MP";
 
 export function Home() {
   usePageMeta({
-    title: "Ricochet Robots — photograph the board",
+    title: "Ricochet Robots — projects",
     icon: "favicon.svg",
     theme: "#f4efe4",
-    description:
-      "Photograph a Ricochet Robots board and get the shortest route: walls, robots, mirrors and the target read in the browser.",
+    description: "Things built around the Ricochet Robots board game.",
   });
 
   return (
-    <Layout measure="wide">
+    <Layout measure="wide" credit>
       <main>
-        <section className="hero">
-          <div className="pitch">
-            <h1>Photograph the board. Get the shortest route.</h1>
-            <p className="lede">
-              Walls, robots, mirrors and the target, read from a photo. The whole reader runs in your browser; nothing
-              is uploaded.
-            </p>
-            <div className="actions">
-              <Link className="primary" to={`/vision?sample=${sample}`}>
-                Try a sample
-              </Link>
-              <Link className="secondary" to="/vision">
-                Use your own photo
-              </Link>
-            </div>
-          </div>
+        <h1>Projects</h1>
 
+        <article className="project">
           <figure className="pair">
             <img src={photoImage} width={640} height={640} alt="A Ricochet Robots board photographed from above" />
             <span className="arrow" aria-hidden="true">
@@ -48,43 +33,23 @@ export function Home() {
               alt="The same board read by the reader, with the route and the robots drawn"
             />
           </figure>
-        </section>
 
-        <ul className="proof">
-          <li>
-            <span className="dot red" aria-hidden="true" />
-            <strong>Nothing uploaded</strong>
-            <span>The photo is read on the page and never sent anywhere.</span>
-          </li>
-          <li>
-            <span className="dot yellow" aria-hidden="true" />
-            <strong>Crooked shots fixed</strong>
-            <span>Drag the four corners and the board is read again.</span>
-          </li>
-          <li>
-            <span className="dot blue" aria-hidden="true" />
-            <strong>His engine, credited</strong>
-            <span>Kevin Cox's solver finds the shortest route, four-robot boards included.</span>
-          </li>
-        </ul>
-
-        <section className="steps">
-          <h2>How it works</h2>
-          <ol>
-            <li>
-              <span>Take or upload a photo.</span>
-              <p>A phone photo is enough; a screenshot of a digital board works too.</p>
-            </li>
-            <li>
-              <span>The board is read tile by tile.</span>
-              <p>Walls, robots, mirrors and the target, with the centre square found by itself.</p>
-            </li>
-            <li>
-              <span>The route plays out.</span>
-              <p>Move by move from where the robots stand, and the target that is nearest is the one asked for.</p>
-            </li>
-          </ol>
-        </section>
+          <div className="about">
+            <h2>Vision</h2>
+            <p>
+              Photograph the board and get the shortest route. Walls, robots, mirrors and the target are read from the
+              photo in your browser, and nothing is uploaded.
+            </p>
+            <div className="actions">
+              <Link className="primary" to="/vision">
+                Open the reader
+              </Link>
+              <Link className="secondary" to={`/vision?sample=${sample}`}>
+                Try a sample
+              </Link>
+            </div>
+          </div>
+        </article>
       </main>
     </Layout>
   );
