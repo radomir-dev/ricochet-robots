@@ -737,11 +737,9 @@ export class HtmlBoard implements RobotSurface {
     const rect = this.cellRect(cell);
     const left = rect.left + rect.width / 2;
     const top = rect.top + rect.height / 2;
-    const px = ((this.field?.clientWidth ?? this.root.clientWidth) / this.size) * PLACK_SCALE;
     plate.style.left = `${left}%`;
     plate.style.top = `${top}%`;
-    plate.style.width = `${px}px`;
-    plate.style.height = `${px}px`;
+    plate.style.width = this.tokenWidth(PLACK_SCALE);
   }
 
   private renderRobots(): void {
@@ -792,11 +790,14 @@ export class HtmlBoard implements RobotSurface {
     const t = moving ? moving.t : 0;
     const left = from.left + from.width / 2 + (to.left + to.width / 2 - (from.left + from.width / 2)) * t;
     const top = from.top + from.height / 2 + (to.top + to.height / 2 - (from.top + from.height / 2)) * t;
-    const px = ((this.field?.clientWidth ?? this.root.clientWidth) / this.size) * scale;
     token.style.left = `${left}%`;
     token.style.top = `${top}%`;
-    token.style.width = `${px}px`;
-    token.style.height = `${px}px`;
+    token.style.width = this.tokenWidth(scale);
+  }
+
+  /** Percent of the field, so a browser zoom or a resize moves the token with the board instead of leaving it at a px measured once. */
+  private tokenWidth(scale: number): string {
+    return `${(100 / this.size) * scale}%`;
   }
 
   private onDown(event: PointerEvent): void {

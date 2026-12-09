@@ -44,3 +44,20 @@ describe("robots parked off the board", () => {
     expect(new Set(spots).size).toBe(spots.length);
   });
 });
+
+describe("robot tokens through a browser zoom", () => {
+  it("takes its width from the field, so it stays in its cell when the board is scaled", () => {
+    const { host } = mount(4);
+    const tokens = [...host.querySelectorAll<HTMLElement>(".hb-robot, .hb-plack")];
+    expect(tokens.length).toBeGreaterThan(0);
+    for (const token of tokens) expect(token.style.width).toMatch(/^\d+(\.\d+)?%$/);
+  });
+
+  it("shrinks with the cell as the board gets more of them", () => {
+    const width = (size: number) => {
+      const token = mount(size).host.querySelector<HTMLElement>(".hb-robot");
+      return Number.parseFloat(token?.style.width ?? "");
+    };
+    expect(width(16)).toBeLessThan(width(4));
+  });
+});
