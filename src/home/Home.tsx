@@ -1,15 +1,10 @@
 import { Link } from "react-router";
-import { GitHubIcon } from "../GitHubIcon";
+import { Layout } from "../Layout";
 import { usePageMeta } from "../usePageMeta";
 import boardImage from "./board.webp";
 import photoImage from "./photo.webp";
 import "./home.css";
 
-const github = `https://github.com/${__REPO__}`;
-// A preview names its pull request, a release names its tag.
-const versionHref = __VERSION__.startsWith("pr-")
-  ? `${github}/pull/${__VERSION__.slice(3)}`
-  : `${github}/releases/tag/v${__VERSION__}`;
 const sample = "2026-08-17_IMG_20260817_232701878_MP";
 
 export function Home() {
@@ -22,14 +17,7 @@ export function Home() {
   });
 
   return (
-    <div className="page">
-      <header className="bar">
-        <span className="wordmark">Ricochet Robots</span>
-        <a className="source" href={github} target="_blank" rel="noopener" aria-label="Source on GitHub">
-          <GitHubIcon />
-        </a>
-      </header>
-
+    <Layout measure="wide">
       <main>
         <section className="hero">
           <div className="pitch">
@@ -98,17 +86,6 @@ export function Home() {
           </ol>
         </section>
       </main>
-
-      <footer className="legal">
-        <p>
-          Ricochet Robots was designed by Alex Randolph. It is published by Ravensburger and Hans im Glück, in English
-          by Rio Grande Games. This is an unofficial project, unaffiliated with them.
-        </p>
-        <div className="marks">
-          <a href="https://radomir.dev/">author: radomir.dev</a>
-          <a href={versionHref}>v{__VERSION__}</a>
-        </div>
-      </footer>
-    </div>
+    </Layout>
   );
 }
