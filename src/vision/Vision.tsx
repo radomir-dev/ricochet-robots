@@ -81,52 +81,56 @@ export function Vision() {
           <p id="photo-status" className="status" />
         </section>
 
-        <section className="stage">
-          <div className="board-tools">
-            <label className="toggle">
-              <input id="show-photo" type="checkbox" /> Show photo
-            </label>
-            <label className="toggle">
-              <input id="fix-corners" type="checkbox" /> Fix corners if we cannot find them
-            </label>
-            <label className="toggle">
-              <input id="four-robots" type="checkbox" /> 4 robots
-            </label>
-            <button id="copy-link" className="copy-link" type="button" title="Copy a link to this board">
-              Copy link
-            </button>
-          </div>
-          <div id="photo-box" className="photo-box">
-            <p id="photo-placeholder" className="photo-placeholder">
-              The board appears here.
-            </p>
-            <canvas id="photo" className="photo" hidden />
-            <div id="board" className="board html-board" hidden />
+        <div className="desk">
+          <div className="board-area">
+            <div className="board-tools">
+              <label className="toggle">
+                <input id="show-photo" type="checkbox" /> Show photo
+              </label>
+              <label className="toggle">
+                <input id="fix-corners" type="checkbox" /> Fix corners if we cannot find them
+              </label>
+              <label className="toggle">
+                <input id="four-robots" type="checkbox" /> 4 robots
+              </label>
+              <button id="copy-link" className="copy-link" type="button" title="Copy a link to this board">
+                Copy link
+              </button>
+            </div>
+            <div id="photo-box" className="photo-box">
+              <p id="photo-placeholder" className="photo-placeholder">
+                The board appears here.
+              </p>
+              <canvas id="photo" className="photo" hidden />
+              <div id="board" className="board html-board" hidden />
+            </div>
           </div>
 
-          <section id="player" className="playback" hidden>
-            <button className="player-reset" type="button" title="Back to the start" />
-            <button className="player-prev" type="button" title="Previous move" />
-            <button className="player-play" type="button" title="Play" />
-            <button className="player-next" type="button" title="Next move" />
-            <span className="player-count hint">0 / 0</span>
-            <p className="solving-note" hidden>
-              Finding the shortest route…
-            </p>
-            <ol className="player-steps" />
-          </section>
+          <div className="side">
+            <section id="player" className="playback" hidden>
+              <button className="player-reset" type="button" title="Back to the start" />
+              <button className="player-prev" type="button" title="Previous move" />
+              <button className="player-play" type="button" title="Play" />
+              <button className="player-next" type="button" title="Next move" />
+              <span className="player-count hint">0 / 0</span>
+              <p className="solving-note" hidden>
+                Finding the shortest route…
+              </p>
+              <ol className="player-steps" />
+            </section>
 
-          <p id="credit" className="credit" hidden>
-            <span id="credit-text" />
-            <a id="share-link" className="share-link" href="#" target="_blank" rel="noopener" hidden>
-              Open it on his site
-              <svg className="external" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-                <path d="M14 4h6v6M20 4l-8 8" />
-                <path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" />
-              </svg>
-            </a>
-          </p>
-        </section>
+            <p id="credit" className="solver-credit" hidden>
+              <span id="credit-text" />
+              <a id="share-link" className="share-link" href="#" target="_blank" rel="noopener" hidden>
+                Open it on his site
+                <svg className="external" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                  <path d="M14 4h6v6M20 4l-8 8" />
+                  <path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" />
+                </svg>
+              </a>
+            </p>
+          </div>
+        </div>
 
         <dialog id="samples-dialog" className="samples-dialog" aria-labelledby="samples-title">
           <header className="samples-head">

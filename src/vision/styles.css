@@ -2,16 +2,22 @@
   display: none !important;
 }
 
-h1 {
-  margin: 0.4rem 0 1.2rem;
-  font-size: clamp(1.8rem, 4vw, 2.4rem);
+.app h1 {
+  margin: 0.3rem 0 1rem;
+  font-size: clamp(1.7rem, 3.4vw, 2.1rem);
   line-height: 1.1;
 }
 
 .app {
   max-width: 44rem;
   margin: 0 auto;
-  padding: 0 1.5rem 2.5rem;
+  padding: 0 1.5rem 1.5rem;
+}
+
+.desk {
+  display: grid;
+  gap: 1rem;
+  margin-top: 0.4rem;
 }
 
 .visually-hidden {
@@ -58,7 +64,7 @@ h1 {
 }
 
 .paste-hint {
-  margin: 0.7rem 0 0;
+  margin: 0.5rem 0 0;
   color: var(--muted);
   font-size: 0.85rem;
   text-align: center;
@@ -78,14 +84,10 @@ h1 {
 }
 
 .status {
-  margin: 0.9rem 0 0;
-  min-height: 2.6em;
+  margin: 0.6rem 0 0;
+  min-height: 2em;
   color: var(--muted);
   font-size: 0.85rem;
-}
-
-.stage {
-  margin-top: 0.4rem;
 }
 
 .board-tools {
@@ -125,7 +127,7 @@ h1 {
 .photo-box {
   width: min(100%, 72vh);
   aspect-ratio: 1;
-  margin: 0.8rem auto 0;
+  margin: 0.7rem auto 0;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -175,7 +177,6 @@ h1 {
   align-items: center;
   gap: 0.5rem;
   min-height: 44px;
-  margin-top: 1rem;
 }
 
 .playback button {
@@ -194,7 +195,6 @@ h1 {
 
 .player-steps {
   flex: 1 1 100%;
-  min-height: 108px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -237,27 +237,27 @@ h1 {
   color: var(--ink);
 }
 
-.credit {
-  margin: 0.9rem 0 0;
+.solver-credit {
+  margin: 0.7rem 0 0;
   color: var(--muted);
   font-size: 0.78rem;
 }
 
-.credit a {
+.solver-credit a {
   color: var(--accent);
   text-decoration: none;
 }
 
-.credit a:hover {
+.solver-credit a:hover {
   text-decoration: underline;
 }
 
-.credit .share-link {
+.solver-credit .share-link {
   margin-left: 6px;
   white-space: nowrap;
 }
 
-.credit .external {
+.solver-credit .external {
   width: 11px;
   height: 11px;
   margin-left: 2px;
@@ -312,7 +312,12 @@ h1 {
   width: auto;
 }
 
+body:has(.samples-dialog[open]) {
+  overflow: hidden;
+}
+
 .samples-dialog {
+  overscroll-behavior: contain;
   width: min(94vw, 940px);
   max-height: 84vh;
   padding: 0;
@@ -439,5 +444,27 @@ h1 {
 
   .player-steps {
     columns: 2;
+  }
+}
+
+/* Wide screens put the board and its player side by side, so the whole page holds one window. */
+@media (min-width: 1000px) {
+  .app {
+    max-width: 68rem;
+  }
+
+  .desk {
+    grid-template-columns: minmax(0, 1fr) 17rem;
+    gap: 1.6rem;
+    align-items: start;
+  }
+
+  .photo-box {
+    width: min(100%, calc(100dvh - 27rem));
+  }
+
+  .side .player-steps {
+    columns: 1;
+    min-height: 0;
   }
 }
