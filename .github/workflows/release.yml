@@ -7,11 +7,10 @@ on:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
+# Publishing serialises with the previews: both write the same branch.
 concurrency:
-  group: release
+  group: pages-publish
   cancel-in-progress: false
 
 jobs:
@@ -90,10 +89,12 @@ jobs:
             echo "published=false" >> "$GITHUB_OUTPUT"
           fi
 
-  build:
+  publish:
     needs: release
     if: needs.release.outputs.published == 'true'
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
 
@@ -113,19 +114,8 @@ jobs:
       # The review page is a development tool; it has never been deployed.
       - run: rm -f dist/review.html
 
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: dist
-
-  # A separate job, because deploying an artifact uploaded by the same job is unreliable: the
-  # deploy step can run before the artifact is visible and fail with "Found 0 artifact(s)".
-  deploy:
-    needs: build
-    runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - id: deployment
-        uses: actions/deploy-pages@v4
+      # Publishes the root of gh-pages and leaves preview/ alone.
+      - name: Publish to gh-pages
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: node src/site/publish.mjs dist . "release v${{ needs.release.outputs.version }}"
