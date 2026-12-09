@@ -3,9 +3,8 @@ import { Layout } from "../Layout";
 import { usePageMeta } from "../usePageMeta";
 import boardImage from "./board.webp";
 import photoImage from "./photo.webp";
+import rawImage from "./raw.webp";
 import "./home.css";
-
-const sample = "2023-02-21_IMG_2276";
 
 export function Home() {
   usePageMeta({
@@ -22,7 +21,21 @@ export function Home() {
 
         <article className="project">
           <figure className="pair">
-            <img src={photoImage} width={640} height={640} alt="A Ricochet Robots board photographed from above" />
+            <img
+              src={rawImage}
+              width={640}
+              height={640}
+              alt="A Ricochet Robots board on a table, photographed at an angle"
+            />
+            <span className="arrow" aria-hidden="true">
+              →
+            </span>
+            <img
+              src={photoImage}
+              width={640}
+              height={640}
+              alt="The same photograph with the board's corners found and straightened"
+            />
             <span className="arrow" aria-hidden="true">
               →
             </span>
@@ -30,24 +43,21 @@ export function Home() {
               src={boardImage}
               width={640}
               height={640}
-              alt="The same board read by the reader, with the route and the robots drawn"
+              alt="The board read from the photo, with walls, robots, mirrors and the target drawn"
             />
           </figure>
 
           <div className="about">
-            <h2>Vision</h2>
-            <p>
-              Photograph the board and get the shortest route. Walls, robots, mirrors and the target are read from the
-              photo in your browser, and nothing is uploaded.
-            </p>
-            <div className="actions">
-              <Link className="primary" to="/vision">
-                Give it a try
-              </Link>
-              <Link className="secondary" to={`/vision?sample=${sample}`}>
-                Try a sample
-              </Link>
+            <div>
+              <h2>Vision</h2>
+              <p>
+                Photograph the board and get the shortest route. The corners are found on their own, then walls, robots,
+                mirrors and the target are read from the photo in your browser, and nothing is uploaded.
+              </p>
             </div>
+            <Link className="primary" to="/vision">
+              Give it a try
+            </Link>
           </div>
         </article>
       </main>
