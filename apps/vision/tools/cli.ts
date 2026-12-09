@@ -4,23 +4,33 @@
  * moves without opening the page.
  *
  *   vision recognise <image> [--json]     the board read off a photo
+ *   vision rectify <image|folder>...      the board alone, straightened, as an image
  *   vision solve <image|board.json>       the shortest route, in moves
  *   vision depths <folder>                the solution length of every photo in a folder
  *
  * Boards printed by `recognise` are the input `solve` accepts, so the two commands can be used
  * apart: recognise once, then solve the saved board as often as you like.
  */
-import { readdirSync, readFileSync, statSync } from "node:fs";
-import { basename, extname, join } from "node:path";
+import "../server/imageData";
+import { mkdirSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { basename, dirname, extname, join } from "node:path";
 import { parsePuzzle } from "ricochet-robots-core";
+import sharp from "sharp";
 import { recogniseImage, type ScanResult } from "../server/scan";
+import { parseBoardWithQuarters } from "../src/cv/boardParser";
+import { detectBoardCorners } from "../src/cv/corners";
+import { warp } from "../src/cv/homography";
 import { QUARTERS, type Quarter } from "../src/cv/quarters";
+import { rectify } from "../src/cv/rectify";
 import { solverLink } from "../src/cv/shareLink";
 import { puzzleOf } from "../src/browser/puzzle";
 import type { Board } from "../src/solver/boardState";
 import { refusal, solveWithKevin } from "./kevin";
 
 const IMAGE = /\.(jpe?g|png|heic|webp)$/i;
+const FORMATS = ["png", "webp", "jpg"] as const;
+
+type Format = (typeof FORMATS)[number];
 
 type Recognised = Omit<ScanResult, "link" | "solution" | "warped">;
 
@@ -36,6 +46,58 @@ async function recognise(path: string): Promise<Recognised> {
   return recogniseImage(path);
 }
 
+const WORK_SIZE = 800;
+
+async function straighten(path: string): Promise<ImageData | null> {
+  const { data, info } = await sharp(path).rotate().ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+  const source = {
+    width: info.width,
+    height: info.height,
+    data: new Uint8ClampedArray(data),
+    colorSpace: "srgb",
+  } as ImageData;
+  const quad = detectBoardCorners(source);
+  if (!quad) return null;
+  const warped = warp(source, quad, WORK_SIZE);
+  return rectify(warped, parseBoardWithQuarters(warped).grid);
+}
+
+async function rectifyPhotos(paths: string[], out: string | undefined, format: Format): Promise<number> {
+  const files = paths.flatMap((path) =>
+    statSync(path, { throwIfNoEntry: false })?.isDirectory() ? imagesIn(path) : [path],
+  );
+  const single = out !== undefined && IMAGE.test(out);
+  if (single && files.length > 1) {
+    console.error("--out names one file, but more than one photo was given");
+    return 2;
+  }
+
+  let failed = 0;
+  for (const file of files) {
+    const target = outputPath(file, out, format, single);
+
+    const image = await straighten(file);
+    if (!image) {
+      console.error(`${basename(file)}: no board edges found`);
+      failed += 1;
+      continue;
+    }
+
+    mkdirSync(dirname(target), { recursive: true });
+    await sharp(Buffer.from(image.data.buffer, image.data.byteOffset, image.data.byteLength), {
+      raw: { width: image.width, height: image.height, channels: 4 },
+    }).toFile(target);
+    console.log(`${basename(file)} -> ${target}`);
+  }
+  return failed === 0 ? 0 : 1;
+}
+
+function outputPath(file: string, out: string | undefined, format: Format, single: boolean): string {
+  const name = basename(file, extname(file));
+  if (out === undefined) return join(dirname(file), `${name}-rectified.${format}`);
+  return single ? out : join(out, `${name}.${format}`);
+}
+
 function quartersOf(saved: Recognised): Quarter[] {
   return saved.quarters
     .map((quarter) => QUARTERS.find((known) => known.id === quarter.id))
@@ -48,7 +110,11 @@ function solveRecognised(saved: Recognised): Route {
   const puzzle = parsePuzzle(
     puzzleOf(
       {
-        board: { hWalls: saved.board.hWalls, vWalls: saved.board.vWalls, robots: saved.board.robots as Board["robots"] },
+        board: {
+          hWalls: saved.board.hWalls,
+          vWalls: saved.board.vWalls,
+          robots: saved.board.robots as Board["robots"],
+        },
         quarters: saved.quarters,
         target,
       },
@@ -56,7 +122,11 @@ function solveRecognised(saved: Recognised): Route {
     ),
   );
   const link = solverLink(
-    { hWalls: Uint16Array.from(saved.board.hWalls), vWalls: Uint16Array.from(saved.board.vWalls), robots: saved.board.robots as Board["robots"] },
+    {
+      hWalls: Uint16Array.from(saved.board.hWalls),
+      vWalls: Uint16Array.from(saved.board.vWalls),
+      robots: saved.board.robots as Board["robots"],
+    },
     quarters,
     target,
   );
@@ -89,11 +159,35 @@ function imagesIn(folder: string): string[] {
     .sort();
 }
 
+interface Args {
+  paths: string[];
+  out: string | undefined;
+  format: string;
+  json: boolean;
+}
+
+function flags(rest: string[]): Args {
+  const parsed: Args = { paths: [], out: undefined, format: "png", json: false };
+  for (let index = 0; index < rest.length; index++) {
+    const arg = rest[index];
+    if (arg === "--json") parsed.json = true;
+    else if (arg === "--out") parsed.out = rest[++index];
+    else if (arg === "--format") parsed.format = rest[++index] ?? "";
+    else if (!arg.startsWith("--")) parsed.paths.push(arg);
+  }
+  return parsed;
+}
+
+function isFormat(value: string): value is Format {
+  return (FORMATS as readonly string[]).includes(value);
+}
+
 function usage(): never {
   console.error(
     [
       "usage:",
       "  vision recognise <image> [--json]",
+      "  vision rectify <image|folder>... [--out <file|folder>] [--format png|webp|jpg]",
       "  vision solve <image|board.json> [--json]",
       "  vision depths <folder>",
     ].join("\n"),
@@ -103,9 +197,13 @@ function usage(): never {
 
 async function main(argv: string[]): Promise<number> {
   const [command, ...rest] = argv;
-  const paths = rest.filter((arg) => !arg.startsWith("--"));
-  const json = rest.includes("--json");
+  const { paths, out, format, json } = flags(rest);
   const target = paths[0];
+
+  if (command === "rectify") {
+    if (!paths.length || !isFormat(format)) usage();
+    return rectifyPhotos(paths, out, format);
+  }
 
   if (command === "recognise") {
     if (!target) usage();
