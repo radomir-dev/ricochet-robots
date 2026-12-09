@@ -13,7 +13,7 @@ interface Route {
 }
 
 const ROUTES: Route[] = [
-  { path: "/", title: "Ricochet Robots — tools by Radomir", load: () => import("./home/page.js") },
+  { path: "/", title: "Ricochet Robots — photograph the board", load: () => import("./home/page.js") },
   { path: "/vision/", title: "Ricochet Robots — photo in, solution out", load: () => import("./vision/page.js") },
 ];
 
