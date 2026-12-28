@@ -17,6 +17,7 @@ const VIEWPORT_MARGIN = 8;
 let popup: HTMLDivElement | null = null;
 let anchor: Element | null = null;
 let choose: ((choice: SymbolChoice) => void) | null = null;
+let ignoreTrailingClick = false;
 
 /** Floating grid of centre symbols, opened over whatever the board is showing. */
 export function openSymbolPicker(target: Element, onChoose: (choice: SymbolChoice) => void): void {
@@ -24,6 +25,8 @@ export function openSymbolPicker(target: Element, onChoose: (choice: SymbolChoic
   anchor = target;
   const panel = ensurePopup();
   panel.hidden = false;
+  // The tap that opens the picker can still deliver its click to the symbol that appears under it.
+  ignoreTrailingClick = true;
   place(panel);
 }
 
@@ -85,6 +88,23 @@ function ensurePopup(): HTMLDivElement {
   grid.append(vortex);
   panel.append(title, grid);
   document.body.append(panel);
+  document.addEventListener(
+    "click",
+    (event) => {
+      if (!ignoreTrailingClick) return;
+      ignoreTrailingClick = false;
+      event.stopPropagation();
+      event.preventDefault();
+    },
+    true,
+  );
+  document.addEventListener(
+    "pointerdown",
+    () => {
+      ignoreTrailingClick = false;
+    },
+    true,
+  );
   document.addEventListener("pointerdown", (event) => {
     if (panel.hidden) return;
     if (!panel.contains(event.target as Node)) panel.hidden = true;
