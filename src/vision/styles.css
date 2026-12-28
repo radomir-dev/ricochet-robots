@@ -689,19 +689,44 @@ button.primary,
     padding: 12px;
   }
 
+  .symbol-popup {
+    width: min(calc(100vw - 16px), 420px);
+    max-height: calc(100dvh - 16px);
+    padding: 14px;
+    overflow: auto;
+  }
+
+  .symbol-popup-title {
+    margin-bottom: 10px;
+    font-size: 14px;
+  }
+
   .symbol-grid {
-    grid-template-columns: repeat(4, 44px);
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 8px;
   }
 
   .symbol-option {
-    width: 44px;
-    height: 44px;
-    min-height: 44px;
+    width: auto;
+    height: auto;
+    min-height: 0;
+    aspect-ratio: 1;
   }
 
   .symbol-option img {
-    width: 30px;
-    height: 30px;
+    width: 60%;
+    height: 60%;
+    object-fit: contain;
+  }
+
+  .symbol-option[data-shape="vortex"] {
+    aspect-ratio: auto;
+    height: 56px;
+    font-size: 16px;
+  }
+
+  .symbol-option[data-shape="vortex"] img {
+    width: 36px;
+    height: 36px;
   }
 }
