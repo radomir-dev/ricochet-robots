@@ -11,15 +11,19 @@ interface Candidate {
   share: number;
 }
 
+const DARK_FALLBACK_COLOURS = ["black", "blue"] as const;
+
 export function findRobots(image: ImageData, avoid: Cell[] = []): Board["robots"] {
   const plain = detect(image, 1);
   const robots = countRobots(plain.robots) === 5 ? plain.robots : mergeLifted(image, plain.robots);
-  if (robots.black) return robots;
+  const missing = DARK_FALLBACK_COLOURS.filter((colour) => !robots[colour]);
+  if (countRobots(robots) !== 4 || missing.length !== 1) return robots;
 
-  // Black has no colour to match, so a piece the colour pass missed is found as the one
-  // cell far darker than the board around it.
+  // A dark piece can lose its colour, so with the other four robots placed the missing
+  // black or blue one is the cell far darker than the board around it.
   const guess = darkestCell(plain.cells, robots, avoid);
-  return guess ? { ...robots, black: guess } : robots;
+  if (!guess) return robots;
+  return missing[0] === "black" ? { ...robots, black: guess } : { ...robots, blue: guess };
 }
 
 function mergeLifted(image: ImageData, robots: Board["robots"]): Board["robots"] {
