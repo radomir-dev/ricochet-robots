@@ -1,15 +1,8 @@
 import type { TargetColor } from "../solver/boardState";
 import type { TargetShape } from "../cv/quarterTargets";
+import { symbolDataUrl } from "../../board/index.js";
 
 export type SymbolChoice = { colour: TargetColor | "any"; shape: TargetShape | "vortex" };
-
-const GLYPH: Record<TargetShape | "vortex", string> = {
-  circle: "●",
-  triangle: "▲",
-  square: "■",
-  hex: "⬢",
-  vortex: "◉",
-};
 
 const COLOURS: Array<{ key: TargetColor; css: string }> = [
   { key: "red", css: "#ef4444" },
@@ -19,23 +12,51 @@ const COLOURS: Array<{ key: TargetColor; css: string }> = [
 ];
 
 const SHAPES: TargetShape[] = ["circle", "triangle", "square", "hex"];
+const VIEWPORT_MARGIN = 8;
 
 let popup: HTMLDivElement | null = null;
+let anchor: Element | null = null;
 let choose: ((choice: SymbolChoice) => void) | null = null;
 
 /** Floating grid of centre symbols, opened over whatever the board is showing. */
-export function openSymbolPicker(anchor: Element, onChoose: (choice: SymbolChoice) => void): void {
+export function openSymbolPicker(target: Element, onChoose: (choice: SymbolChoice) => void): void {
   choose = onChoose;
+  anchor = target;
   const panel = ensurePopup();
-  const rect = anchor.getBoundingClientRect();
-  panel.style.left = `${Math.round(rect.left + rect.width / 2 - 90)}px`;
-  panel.style.top = `${Math.round(rect.top + rect.height / 2 - 90)}px`;
   panel.hidden = false;
+  place(panel);
+}
+
+function place(panel: HTMLDivElement): void {
+  if (!anchor) return;
+  const rect = anchor.getBoundingClientRect();
+  const width = panel.offsetWidth;
+  const height = panel.offsetHeight;
+  const left = clamp(rect.left + rect.width / 2 - width / 2, window.innerWidth - width - VIEWPORT_MARGIN);
+  const top = clamp(rect.top + rect.height / 2 - height / 2, window.innerHeight - height - VIEWPORT_MARGIN);
+  panel.style.left = `${Math.round(left)}px`;
+  panel.style.top = `${Math.round(top)}px`;
+}
+
+function clamp(value: number, max: number): number {
+  return Math.min(Math.max(value, VIEWPORT_MARGIN), Math.max(max, VIEWPORT_MARGIN));
 }
 
 function pick(choice: SymbolChoice): void {
   if (popup) popup.hidden = true;
   choose?.(choice);
+}
+
+function option(src: string, label: string): HTMLButtonElement {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "symbol-option";
+  button.setAttribute("aria-label", label);
+  const image = document.createElement("img");
+  image.src = src;
+  image.alt = "";
+  button.append(image);
+  return button;
 }
 
 function ensurePopup(): HTMLDivElement {
@@ -50,22 +71,16 @@ function ensurePopup(): HTMLDivElement {
   grid.className = "symbol-grid";
   for (const colour of COLOURS) {
     for (const shape of SHAPES) {
-      const button = document.createElement("button");
-      button.type = "button";
-      button.className = "symbol-option";
+      const button = option(symbolDataUrl(shape, colour.css, 0, false), `${colour.key} ${shape}`);
       button.dataset.colour = colour.key;
       button.dataset.shape = shape;
-      button.textContent = GLYPH[shape];
-      button.style.color = colour.css;
       button.addEventListener("click", () => pick({ colour: colour.key, shape }));
       grid.append(button);
     }
   }
-  const vortex = document.createElement("button");
-  vortex.type = "button";
-  vortex.className = "symbol-option";
+  const vortex = option(symbolDataUrl("vortex", "#e2e8f0", 0, false), "vortex");
   vortex.dataset.shape = "vortex";
-  vortex.textContent = `${GLYPH.vortex} vortex`;
+  vortex.append("vortex");
   vortex.addEventListener("click", () => pick({ colour: "any", shape: "vortex" }));
   grid.append(vortex);
   panel.append(title, grid);
@@ -76,6 +91,9 @@ function ensurePopup(): HTMLDivElement {
   });
   window.addEventListener("keydown", (event) => {
     if (event.key === "Escape") panel.hidden = true;
+  });
+  window.addEventListener("resize", () => {
+    if (!panel.hidden) place(panel);
   });
   popup = panel;
   return panel;

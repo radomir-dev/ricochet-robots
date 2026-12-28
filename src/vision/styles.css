@@ -408,6 +408,16 @@ button.primary,
   font-size: 0.8125rem;
 }
 
+.toggle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  color: var(--muted);
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+
 .toggle:has(input:disabled) {
   opacity: 0.45;
 }
@@ -466,6 +476,10 @@ button.primary,
   .pick {
     grid-template-columns: 1fr;
   }
+
+  .app-head .app-sub {
+    display: none;
+  }
 }
 
 .symbol-popup {
@@ -498,9 +512,15 @@ button.primary,
   border: 1px solid var(--line);
   border-radius: 8px;
   background: #0b1017;
-  font-size: 16px;
+  font-size: 14px;
   line-height: 1;
   cursor: pointer;
+}
+
+.symbol-option img {
+  display: block;
+  width: 22px;
+  height: 22px;
 }
 
 .symbol-option:hover {
@@ -510,6 +530,7 @@ button.primary,
 .symbol-option[data-shape="vortex"] {
   grid-column: span 4;
   width: auto;
+  gap: 6px;
 }
 
 .samples-dialog {
@@ -634,4 +655,53 @@ button.primary,
   width: 100%;
   aspect-ratio: 1;
   object-fit: cover;
+}
+
+@media (pointer: coarse) {
+  .toggle,
+  .board-tools .copy-link,
+  .steps li {
+    min-height: 44px;
+  }
+
+  .board-tools .copy-link {
+    padding: 0 16px;
+    font-size: 0.875rem;
+  }
+
+  .steps li {
+    padding: 10px 6px;
+  }
+
+  .samples-close {
+    width: 44px;
+    height: 44px;
+  }
+
+  .playback button {
+    width: 44px;
+    min-width: 44px;
+    height: 44px;
+  }
+
+  .app-head .repo {
+    margin: -10px -12px 0 0;
+    padding: 12px;
+  }
+
+  .symbol-grid {
+    grid-template-columns: repeat(4, 44px);
+    gap: 8px;
+  }
+
+  .symbol-option {
+    width: 44px;
+    height: 44px;
+    min-height: 44px;
+  }
+
+  .symbol-option img {
+    width: 30px;
+    height: 30px;
+  }
 }
