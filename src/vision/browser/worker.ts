@@ -9,12 +9,10 @@ import { stepsOf } from "../../board/index.js";
 import {
   boardMirrors,
   boardTargets,
-  detectBoardCorners,
+  detectBoardCornerCandidates,
   locateTarget,
-  parseBoardWithQuarters,
-  rectify,
+  readBoard,
   solverLink,
-  warp,
   type BoardTarget,
   type CenterSymbol,
   type Point,
@@ -24,8 +22,6 @@ import { QUARTERS } from "../cv/quarters";
 import type { Board, RobotColor } from "../solver/boardState";
 import { CREDIT, refusal, solveWithKevin } from "./kevin";
 import { puzzleOf } from "./puzzle";
-
-const WORK_SIZE = 800;
 
 export interface ScanRequest {
   type: "scan";
@@ -65,12 +61,11 @@ async function scan(request: ScanRequest) {
     data: request.image.data,
     colorSpace: "srgb",
   } as ImageData;
-  const autoCorners = detectBoardCorners(source);
-  const quad = request.corners?.length === 4 ? request.corners : (autoCorners ?? inset(source.width, source.height));
-  const warped = warp(source, quad, WORK_SIZE);
-  const rough = parseBoardWithQuarters(warped);
-  const even = rectify(warped, rough.grid);
-  const parsed = parseBoardWithQuarters(even);
+  const candidates = detectBoardCornerCandidates(source);
+  const autoCorners = candidates[0] ?? null;
+  const manual = request.corners?.length === 4 ? [request.corners] : [];
+  const quads = manual.length ? manual : candidates.length ? candidates : [inset(source.width, source.height)];
+  const { quad, even, parsed } = readBoard(source, quads);
 
   // A robot cannot stand on a mirror, so one detected under a piece is a misread.
   const occupied = new Set(

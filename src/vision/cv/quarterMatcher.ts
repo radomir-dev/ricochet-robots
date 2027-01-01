@@ -1,4 +1,5 @@
 import { ROBOT_COLORS, SIZE } from "../solver/boardState";
+import { cellColours, symbolAgreement, symbolChecks, type CellColours } from "./symbolEvidence";
 import { QUARTERS, quarterEdgesInSlot, type EdgeList, type QuadrantSlot, type Quarter } from "./quarters";
 
 interface GridLines {
@@ -6,10 +7,13 @@ interface GridLines {
   ys: number[];
 }
 
+const SYMBOL_WEIGHT = 0.2; // walls stay the main evidence; symbols break ties and catch a misread board
+
 export interface QuarterMatch {
   quarters: [Quarter, Quarter, Quarter, Quarter];
   grid: GridLines;
   margin: number;
+  score: number;
 }
 
 const SLOT_EDGES: EdgeList[][] = ([0, 1, 2, 3] as QuadrantSlot[]).map((slot) =>
@@ -49,7 +53,8 @@ export function matchQuarters(image: ImageData): QuarterMatch {
   const grid = alignGrid(gray, size);
   const { h, v } = scoreSeams(gray, grid, size);
 
-  const bySlotColor = ([0, 1, 2, 3] as QuadrantSlot[]).map((slot) => bestPerColor(slot, h, v));
+  const cells = cellColours(image, grid);
+  const bySlotColor = ([0, 1, 2, 3] as QuadrantSlot[]).map((slot) => bestPerColor(slot, h, v, cells));
 
   let bestPerm = COLOR_PERMS[0];
   let bestScore = -Infinity;
@@ -71,7 +76,7 @@ export function matchQuarters(image: ImageData): QuarterMatch {
     Quarter,
     Quarter,
   ];
-  return { quarters, grid, margin: bestScore - secondScore };
+  return { quarters, grid, margin: bestScore - secondScore, score: bestScore };
 }
 
 function toGray(image: ImageData): Float32Array {
@@ -179,6 +184,7 @@ function bestPerColor(
   slot: QuadrantSlot,
   h: Float32Array,
   v: Float32Array,
+  cells: CellColours[],
 ): Array<{ score: number; quarter: Quarter }> {
   const baseline = quadrantBaseline(slot, h, v);
   const best: Array<{ score: number; quarter: Quarter }> = ROBOT_COLORS.map((_, i) => ({
@@ -191,7 +197,9 @@ function bestPerColor(
     let sum = 0;
     for (const [x, row] of edges.h) sum += h[x * SIZE + row] - baseline;
     for (const [col, y] of edges.v) sum += v[col * SIZE + y] - baseline;
-    const score = sum / Math.max(1, edges.h.length + edges.v.length);
+    const walls = sum / Math.max(1, edges.h.length + edges.v.length);
+    const symbols = symbolAgreement(symbolChecks(cells, quarter, slot));
+    const score = walls + SYMBOL_WEIGHT * symbols;
     const colorIdx = ROBOT_COLORS.indexOf(quarter.color);
     if (score > best[colorIdx].score) best[colorIdx] = { score, quarter };
   });

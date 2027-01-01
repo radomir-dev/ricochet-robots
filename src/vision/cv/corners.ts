@@ -7,7 +7,38 @@ const MIN_QUAD_SHARE = 0.2;
 
 type Side = "top" | "bottom" | "left" | "right";
 
+// How dark, and for how many pixels, the frame must look just inside a candidate edge for that
+// edge to be taken as the table's rim rather than the board's.
+interface Strictness {
+  fraction: number;
+  count: number;
+}
+
+interface Band extends Strictness {
+  reach: number;
+}
+
+const STRICT: Strictness = { fraction: 0.65, count: 2 };
+const LOOSE: Strictness = { fraction: 0.75, count: 1 };
+
 export function detectBoardCorners(image: ImageData): Point[] | null {
+  return detectBoardCornerCandidates(image)[0] ?? null;
+}
+
+/** The likeliest quad first; a second reading follows where a table rim could pass for the frame. */
+export function detectBoardCornerCandidates(image: ImageData): Point[][] {
+  const quads = [STRICT, LOOSE]
+    .map((strictness) => detectWith(image, strictness))
+    .filter((quad): quad is Point[] => quad !== null);
+  const [first, second] = quads;
+  return second && !sameQuad(first, second, image.width * 0.01) ? quads : quads.slice(0, 1);
+}
+
+function sameQuad(a: Point[], b: Point[], tolerance: number): boolean {
+  return a.every((point, i) => Math.abs(point.x - b[i].x) <= tolerance && Math.abs(point.y - b[i].y) <= tolerance);
+}
+
+function detectWith(image: ImageData, strictness: Strictness): Point[] | null {
   const scale = Math.min(1, MAX_SIDE / Math.max(image.width, image.height));
   const width = Math.max(1, Math.round(image.width * scale));
   const height = Math.max(1, Math.round(image.height * scale));
@@ -17,7 +48,7 @@ export function detectBoardCorners(image: ImageData): Point[] | null {
   const region = locateBoardRegion(gray, width, height);
   if (!region) return null;
 
-  const corners = refineQuad(gray, region, width, height);
+  const corners = refineQuad(gray, region, width, height, strictness);
   if (!corners) return null;
 
   const scaled = corners.map(({ x, y }) => ({
@@ -41,11 +72,17 @@ function downsampleGray(image: ImageData, width: number, height: number): Float3
   return out;
 }
 
-function refineQuad(gray: Float32Array, box: BoardRegion, width: number, height: number): Point[] | null {
+function refineQuad(
+  gray: Float32Array,
+  box: BoardRegion,
+  width: number,
+  height: number,
+  strictness: Strictness,
+): Point[] | null {
   const bw = box.x1 - box.x0;
   const bh = box.y1 - box.y0;
   const margin = Math.round(box.tight ? Math.max(5, 0.05 * Math.min(bw, bh)) : Math.max(12, 0.12 * Math.min(bw, bh)));
-  const reach = Math.max(8, Math.round(0.06 * Math.min(bw, bh)));
+  const band: Band = { ...strictness, reach: Math.max(8, Math.round(0.06 * Math.min(bw, bh))) };
   const interior = regionMedian(
     gray,
     width,
@@ -56,10 +93,10 @@ function refineQuad(gray: Float32Array, box: BoardRegion, width: number, height:
   );
 
   const fitted = {
-    top: fitSide(gray, box, width, height, "top", margin, interior, reach),
-    bottom: fitSide(gray, box, width, height, "bottom", margin, interior, reach),
-    left: fitSide(gray, box, width, height, "left", margin, interior, reach),
-    right: fitSide(gray, box, width, height, "right", margin, interior, reach),
+    top: fitSide(gray, box, width, height, "top", margin, interior, band),
+    bottom: fitSide(gray, box, width, height, "bottom", margin, interior, band),
+    left: fitSide(gray, box, width, height, "left", margin, interior, band),
+    right: fitSide(gray, box, width, height, "right", margin, interior, band),
   };
   const foundCount = Object.values(fitted).filter(Boolean).length;
   if (foundCount < 2) return null;
@@ -87,11 +124,11 @@ function fitSide(
   side: Side,
   margin: number,
   interior: number,
-  reach: number,
+  band: Band,
 ): Line | null {
   const points: Point[] = [];
   for (let i = 0; i < 48; i++) {
-    const hit = scanEdge(gray, box, width, height, side, 0.08 + (0.84 * i) / 47, margin, interior, reach);
+    const hit = scanEdge(gray, box, width, height, side, 0.08 + (0.84 * i) / 47, margin, interior, band);
     if (hit) points.push(hit);
   }
   return fitLineRansac(points, side === "left" || side === "right");
@@ -103,7 +140,7 @@ interface Ray {
   limit: number;
   step: number;
   interior: number;
-  reach: number;
+  band: Band;
 }
 
 function scanEdge(
@@ -115,7 +152,7 @@ function scanEdge(
   t: number,
   margin: number,
   interior: number,
-  reach: number,
+  band: Band,
 ): Point | null {
   const horizontal = side === "top" || side === "bottom";
   const fixed = horizontal ? Math.round(box.x0 + t * (box.x1 - box.x0)) : Math.round(box.y0 + t * (box.y1 - box.y0));
@@ -131,7 +168,7 @@ function scanEdge(
     limit,
     step: side === "top" || side === "left" ? 1 : -1,
     interior,
-    reach,
+    band,
   };
   const lo = Math.max(0, est - margin);
   const hi = Math.min(limit - 1, est + margin);
@@ -156,12 +193,12 @@ function isBoardEdge(ray: Ray, pos: number): boolean {
 
 function darkBandAhead(ray: Ray, pos: number): boolean {
   let dark = 0;
-  for (let k = 5; k <= ray.reach; k++) {
+  for (let k = 5; k <= ray.band.reach; k++) {
     const at = pos + ray.step * k;
     if (at < 0 || at >= ray.limit) break;
-    if (ray.gray(at) < ray.interior * 0.65) dark++;
+    if (ray.gray(at) < ray.interior * ray.band.fraction) dark++;
   }
-  return dark >= 2;
+  return dark >= ray.band.count;
 }
 
 function maskEdge(mask: Uint8Array, width: number, height: number, fixed: number, side: Side): number {

@@ -14,11 +14,12 @@ export interface ParsedBoard {
   centerOffset: { x: number; y: number };
   grid: GridLines;
   margin: number;
+  score: number;
 }
 
 export function parseBoardWithQuarters(image: ImageData): ParsedBoard {
   const board = createBoard();
-  const { quarters, grid, margin } = matchQuarters(image);
+  const { quarters, grid, margin, score } = matchQuarters(image);
 
   quarters.forEach((quarter, slot) => applyQuarter(board, quarter, slot as QuadrantSlot));
   // A printed mirror is dark too, so the dark-piece search must not mistake one for a robot.
@@ -26,5 +27,5 @@ export function parseBoardWithQuarters(image: ImageData): ParsedBoard {
   board.robots = findRobots(image, printed);
   const centerSymbol = detectCenterSymbol(image);
 
-  return { board, quarters, centerSymbol, centerOffset: centerBlockOffset(image), grid, margin };
+  return { board, quarters, centerSymbol, centerOffset: centerBlockOffset(image), grid, margin, score };
 }

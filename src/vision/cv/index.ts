@@ -5,7 +5,8 @@
  * a file into pixels and the page that draws a photo on a canvas both call these, which is why
  * they are gathered here rather than imported one by one.
  */
-export { detectBoardCorners } from "./corners.js";
+export { detectBoardCorners, detectBoardCornerCandidates } from "./corners.js";
+export { readBoard } from "./readBoard.js";
 export { warp, type Point } from "./homography.js";
 export { rectify } from "./rectify.js";
 export { parseBoardWithQuarters, type ParsedBoard } from "./boardParser.js";

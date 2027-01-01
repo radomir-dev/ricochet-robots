@@ -1,16 +1,13 @@
 import "./imageData";
 import sharp from "sharp";
-import { detectBoardCorners } from "../cv/corners";
-import { parseBoardWithQuarters } from "../cv/boardParser";
-import { rectify } from "../cv/rectify";
+import { detectBoardCornerCandidates } from "../cv/corners";
+import { readBoard } from "../cv/readBoard";
 import { boardMirrors } from "../cv/mirrorPath";
-import { warp, type Point } from "../cv/homography";
+import type { Point } from "../cv/homography";
 import type { CenterSymbol } from "../cv/centerSymbol";
 import type { RobotColor } from "../solver/boardState";
 import { boardTargets, locateTarget, type BoardTarget } from "../cv/shareLink";
 import { solveBoard } from "./solve";
-
-const WORK_SIZE = 800;
 
 function inset(width: number, height: number): Point[] {
   const margin = 0.06;
@@ -36,12 +33,9 @@ export async function recogniseImage(
   corners?: Point[] | null,
 ): Promise<Omit<ScanResult, "link" | "solution">> {
   const source = await decode(imagePath);
-  const autoCorners = detectBoardCorners(source);
-  const quad = chooseQuad(corners, autoCorners, source);
-  const warped = warp(source, quad, WORK_SIZE);
-  const rough = parseBoardWithQuarters(warped);
-  const even = rectify(warped, rough.grid);
-  const parsed = parseBoardWithQuarters(even);
+  const candidates = detectBoardCornerCandidates(source);
+  const autoCorners = candidates[0] ?? null;
+  const { quad, even, parsed } = readBoard(source, quadsToTry(corners, candidates, source));
 
   const targets = boardTargets(parsed.quarters);
   const found = locateTarget(
@@ -114,9 +108,9 @@ function targetColour(symbol: CenterSymbol | null): RobotColor | "any" {
   return symbol.color === "vortex" ? "any" : symbol.color;
 }
 
-function chooseQuad(corners: Point[] | null | undefined, auto: Point[] | null, source: ImageData): Point[] {
-  if (corners?.length === 4) return corners;
-  return auto ?? inset(source.width, source.height);
+function quadsToTry(corners: Point[] | null | undefined, candidates: Point[][], source: ImageData): Point[][] {
+  if (corners?.length === 4) return [corners];
+  return candidates.length ? candidates : [inset(source.width, source.height)];
 }
 
 async function decode(imagePath: string): Promise<ImageData> {
