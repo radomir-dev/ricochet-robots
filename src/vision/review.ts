@@ -70,7 +70,7 @@ const removeButton = required<HTMLButtonElement>("#remove");
 const removeConfirm = required<HTMLSpanElement>("#remove-confirm");
 const removeYes = required<HTMLButtonElement>("#remove-yes");
 const removeNo = required<HTMLButtonElement>("#remove-no");
-const verifiedInput = required<HTMLInputElement>("#verified");
+const verifiedButton = required<HTMLButtonElement>("#verified");
 const coordsInput = required<HTMLInputElement>("#coords");
 const solverAnchor = required<HTMLAnchorElement>("#solver-link");
 const credit = required<HTMLParagraphElement>("#credit");
@@ -227,7 +227,7 @@ function show(index: number): void {
   htmlBoardRoot.hidden = false;
   pickerCanvas.hidden = false;
   detectedRobots = null;
-  verifiedInput.checked = entry?.verified ?? false;
+  setVerified(entry?.verified ?? false);
   document.body.classList.toggle("marked-remove", entry?.remove ?? false);
   setRemoveConfirm(false);
   window.clearTimeout(saveTimer);
@@ -523,7 +523,7 @@ function onCornersMoved(): void {
 async function save(): Promise<void> {
   const sample = samples[current];
   if (!sample) return;
-  const verified = verifiedInput.checked;
+  const verified = isVerified();
   const payload = {
     file: sample.file,
     note: notes[sample.file]?.note ?? "",
@@ -678,8 +678,16 @@ function sameRobots(a: Board["robots"], b: Board["robots"]): boolean {
   });
 }
 
+function isVerified(): boolean {
+  return verifiedButton.getAttribute("aria-pressed") === "true";
+}
+
+function setVerified(value: boolean): void {
+  verifiedButton.setAttribute("aria-pressed", String(value));
+}
+
 function unverify(): void {
-  verifiedInput.checked = false;
+  setVerified(false);
 }
 
 function uploadedName(blob: Blob): string {
@@ -971,7 +979,10 @@ removeButton.addEventListener("click", () => setRemoveConfirm(true));
 removeNo.addEventListener("click", () => setRemoveConfirm(false));
 removeYes.addEventListener("click", () => void deleteCurrent());
 
-verifiedInput.addEventListener("change", () => scheduleSave());
+verifiedButton.addEventListener("click", () => {
+  setVerified(!isVerified());
+  scheduleSave();
+});
 const showPhotoPref = useLocalStorage("show-photo", () => !window.matchMedia("(max-width: 900px)").matches);
 const coordsPref = useLocalStorage("coords", false);
 useCheckbox(showPhoto, showPhotoPref);

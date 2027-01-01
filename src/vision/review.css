@@ -90,6 +90,21 @@ main.review {
   margin: 0;
 }
 
+.toggle-stack .state-button {
+  min-height: 0;
+  padding: 2px 8px;
+  border-radius: 6px;
+  font-size: 12px;
+  line-height: 15px;
+}
+
+.toggle-stack .state-button[aria-pressed="true"] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #04121c;
+  font-weight: 600;
+}
+
 .save-status {
   display: inline-block;
   width: 8ch;

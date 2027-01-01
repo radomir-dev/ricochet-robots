@@ -53,7 +53,15 @@
           <div class="toggle-stack">
             <label class="toggle"><input id="show-photo" type="checkbox" checked /> Show photo</label>
             <label class="toggle"><input id="coords" type="checkbox" /> Coords</label>
-            <label class="toggle"><input id="verified" type="checkbox" /> Verified</label>
+            <button
+              id="verified"
+              class="state-button"
+              type="button"
+              aria-pressed="false"
+              title="Mark this board as verified"
+            >
+              Verified
+            </button>
           </div>
           <span id="save-status" class="save-status hint"></span>
           <span class="pager">
