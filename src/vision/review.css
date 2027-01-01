@@ -552,14 +552,27 @@ body.marked-remove #sample-name::after {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-start;
-  justify-content: space-between;
   gap: 8px 16px;
   margin-top: 8px;
 }
 
 .board-setup .robot-tray {
-  flex: 1 1 260px;
+  flex: 0 0 auto;
+  flex-direction: column;
+  flex-wrap: nowrap;
+  gap: 4px;
   margin-top: 0;
+}
+
+.board-setup .robot-chip {
+  min-height: 26px;
+}
+
+.board-setup #recognized {
+  flex: 1 1 180px;
+  min-height: 0;
+  margin: 0;
+  -webkit-line-clamp: 8;
 }
 
 .quarter-board {
