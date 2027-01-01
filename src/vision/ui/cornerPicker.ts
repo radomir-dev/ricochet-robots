@@ -50,7 +50,7 @@ export function photoMarkers(
     const rails = [project(x0, y0), project(x1, y0), project(x1, y1), project(x0, y1)];
     const width = Math.hypot(rails[1]!.x - rails[0]!.x, rails[1]!.y - rails[0]!.y);
     const height = Math.hypot(rails[3]!.x - rails[0]!.x, rails[3]!.y - rails[0]!.y);
-    markers.push({ ...centre, radius: (width + height) * 0.22, colour: ROBOT_COLORS_CSS[colour] });
+    markers.push({ ...centre, radius: (width + height) * 0.45, colour: ROBOT_COLORS_CSS[colour] });
   }
   return markers;
 }
