@@ -394,6 +394,7 @@ async function paint(): Promise<void> {
 }
 
 const prefetchState = new Map<string, "warming" | "ready">();
+let prefetchRun = 0;
 
 function markPrefetch(element: HTMLSpanElement, offset: number): void {
   const index = current + offset;
@@ -414,17 +415,26 @@ function updatePrefetch(): void {
 }
 
 function warmAround(): void {
-  const neighbours = [current + 1, current - 1].filter((index) => index >= 0 && index < samples.length);
+  const ahead = [1, 2, 3, 4, 5, -1]
+    .map((offset) => current + offset)
+    .filter((index) => index >= 0 && index < samples.length);
   updatePrefetch();
-  if (!neighbours.length) return;
-  const run = (): void => {
-    for (const index of neighbours) void warm(samples[index].file);
+  if (!ahead.length) return;
+  const run = (prefetchRun += 1);
+  const start = (): void => {
+    void (async () => {
+      for (const index of ahead) {
+        if (run !== prefetchRun) return;
+        // oxlint-disable-next-line no-await-in-loop
+        await warm(samples[index].file);
+      }
+    })();
   };
   const idle = (
     window as Window & { requestIdleCallback?: (callback: () => void, options?: { timeout: number }) => number }
   ).requestIdleCallback;
-  if (idle) idle(run, { timeout: 1500 });
-  else window.setTimeout(run, 400);
+  if (idle) idle(start, { timeout: 1500 });
+  else window.setTimeout(start, 400);
 }
 
 async function warm(file: string): Promise<void> {
