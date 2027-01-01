@@ -548,14 +548,24 @@ body.marked-remove #sample-name::after {
   border-color: #0b1017;
 }
 
-.quarters {
+.board-setup {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px 16px;
   margin-top: 8px;
+}
+
+.board-setup .robot-tray {
+  flex: 1 1 260px;
+  margin-top: 0;
 }
 
 .quarter-board {
   display: grid;
-  grid-template-columns: repeat(2, 88px);
-  gap: 6px;
+  grid-template-columns: repeat(4, 60px);
+  gap: 4px;
 }
 
 .quarter-slot,
@@ -564,8 +574,8 @@ body.marked-remove #sample-name::after {
   flex-direction: column;
   align-items: center;
   gap: 2px;
-  padding: 4px;
-  font-size: 11px;
+  padding: 3px;
+  font-size: 10px;
   line-height: 1;
   color: var(--muted);
 }
