@@ -341,7 +341,7 @@ export class CornerPicker {
 
     const drawn: Array<{ x: number; y: number; radius: number }> = [];
     for (const marker of this.markers) {
-      const point = screen(marker.x);
+      const point = screen(marker);
       const radius = marker.radius * scaleX;
       drawn.push({ ...point, radius });
     }
