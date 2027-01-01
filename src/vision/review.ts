@@ -640,7 +640,7 @@ async function go(step: number): Promise<void> {
 function scheduleSave(): void {
   dirty = true;
   window.clearTimeout(saveTimer);
-  saveTimer = window.setTimeout(() => void save(), 600);
+  saveTimer = window.setTimeout(() => void save(), 150);
 }
 
 function setSolving(active: boolean): void {
