@@ -116,6 +116,8 @@ const htmlBoard = new HtmlBoard(
   () => openSymbolPicker(htmlBoardRoot, chooseSymbol),
 );
 
+const stepRows = required<HTMLOListElement>("#steps");
+
 const player = new SolutionPlayer(
   playback,
   {
@@ -476,6 +478,8 @@ async function resolve(): Promise<void> {
     const result = await solveCached(scan, robots, target);
     credit.hidden = !result.link;
     if (result.link) solverAnchor.href = result.link;
+    const count = result.solution?.steps?.length ?? 0;
+    stepRows.style.setProperty("--step-rows", String(Math.max(1, Math.ceil(count / 2))));
     player.setSolution(result.solution ?? null);
     playback.hidden = !player.visible;
   } catch (error) {

@@ -613,7 +613,12 @@ body.marked-remove #sample-name::after {
 .board-setup .steps {
   flex-basis: 100%;
   min-height: 0;
-  columns: 2;
+  display: grid;
+  grid-template-columns: repeat(2, max-content);
+  grid-template-rows: repeat(var(--step-rows, 1), auto);
+  grid-auto-flow: column;
+  column-gap: 18px;
+  justify-content: start;
   font-size: 16px;
 }
 
