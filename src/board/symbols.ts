@@ -158,7 +158,7 @@ function planet(colour: string): string {
     square(43.4, INK, false),
     square(41.2, colour, false),
     `<clipPath id="ring-front"><rect x="0" y="50" width="100" height="50"/></clipPath>`,
-    `<g transform="rotate(-20 50 50)">`,
+    `<g transform="rotate(-47 50 50)">`,
     ring(),
     circle(50, 50, 15, WHITE, INK, 1.8),
     ring("ring-front"),
