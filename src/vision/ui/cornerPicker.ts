@@ -345,24 +345,6 @@ export class CornerPicker {
       const radius = marker.radius * scaleX;
       drawn.push({ ...point, radius });
     }
-    for (let pass = 0; pass < 8; pass++) {
-      for (let i = 0; i < drawn.length; i++) {
-        for (let j = i + 1; j < drawn.length; j++) {
-          const a = drawn[i]!;
-          const b = drawn[j]!;
-          const dx = b.x - a.x;
-          const dy = b.y - a.y;
-          const gap = a.radius + b.radius + 4 - Math.hypot(dx, dy);
-          if (gap <= 0) continue;
-          const angle = dx === 0 && dy === 0 ? pass + j : Math.atan2(dy, dx);
-          const push = gap / 2;
-          a.x -= Math.cos(angle) * push;
-          a.y -= Math.sin(angle) * push;
-          b.x += Math.cos(angle) * push;
-          b.y += Math.sin(angle) * push;
-        }
-      }
-    }
     this.markers.forEach((marker, index) => {
       const { x, y, radius } = drawn[index]!;
       ctx.beginPath();
