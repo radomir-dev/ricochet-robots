@@ -10,7 +10,7 @@ import { createQuarterPicker } from "./ui/quarterPicker";
 import { openSymbolPicker, type SymbolChoice } from "./ui/symbolPicker";
 import { robotCount } from "./solver/boardState";
 import { useCheckbox, useLocalStorage } from "./ui/userPrefs";
-import { CornerPicker } from "./ui/cornerPicker";
+import { CornerPicker, photoMarkers } from "./ui/cornerPicker";
 import { HtmlBoard, ROBOT_COLORS_CSS } from "../board/index.js";
 import "../board/board.css";
 import { SolutionPlayer, type Solution } from "../board/index.js";
@@ -334,6 +334,7 @@ async function rescan(corners?: Point[] | null): Promise<void> {
     robots = { ...result.board.robots };
     const saved = notes[samples[current].file]?.robots;
     if (saved) robots = { ...saved };
+    drawPhotoMarkers();
     if (quarterIds.length !== 4) quarterIds = result.quarters.map((q) => q.id);
     quarterPicker.set(quarterIds);
     await paint();
@@ -493,6 +494,7 @@ function warpedImage(source: string): Promise<ImageData> {
 
 function onCornersMoved(): void {
   unverify();
+  drawPhotoMarkers();
   window.clearTimeout(timer);
   timer = window.setTimeout(() => {
     if (picker) void rescan(picker.corners.map(({ x, y }) => ({ x: Math.round(x), y: Math.round(y) })));
@@ -806,10 +808,16 @@ function dropRobot(colour: RobotColor, event: PointerEvent): void {
   placeRobot(colour, cell);
 }
 
+function drawPhotoMarkers(): void {
+  if (!picker) return;
+  picker.setMarkers(photoMarkers(picker.corners, robots));
+}
+
 function placeRobot(colour: RobotColor, cell: Cell): void {
   armedColour = null;
   robots = { ...robots, [colour]: cell };
   htmlBoard.setRobotsOnly(robots);
+  drawPhotoMarkers();
   renderTray();
   commitRobots();
 }
@@ -818,6 +826,7 @@ function removeRobot(colour: RobotColor): void {
   armedColour = null;
   robots = { ...robots, [colour]: null };
   htmlBoard.setRobotsOnly(robots);
+  drawPhotoMarkers();
   renderTray();
   commitRobots();
 }

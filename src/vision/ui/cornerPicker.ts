@@ -1,4 +1,6 @@
-import type { Point } from "../cv/homography";
+import { solveHomography, type Point } from "../cv/homography";
+import { ROBOT_COLORS_CSS } from "../../board/boardPreview.js";
+import type { RobotColor } from "../solver/boardState";
 
 const MAX_ZOOM = 8;
 const DOUBLE_CLICK_ZOOM = 4;
@@ -8,9 +10,55 @@ interface View {
   h: number;
 }
 
+export interface PhotoMarker {
+  x: number;
+  y: number;
+  radius: number;
+  colour: string;
+}
+
+/** Projects robots from board cells (0–16) onto the photo through the picked corners. */
+export function photoMarkers(
+  corners: Point[],
+  robots: Partial<Record<RobotColor, { x: number; y: number } | null>>,
+): PhotoMarker[] {
+  if (corners.length !== 4) return [];
+  const unit = [
+    { x: 0, y: 0 },
+    { x: 1, y: 0 },
+    { x: 1, y: 1 },
+    { x: 0, y: 1 },
+  ];
+  let h: number[];
+  try {
+    h = solveHomography(unit, corners);
+  } catch {
+    return [];
+  }
+  const project = (x: number, y: number): Point => {
+    const w = h[6]! * x + h[7]! * y + h[8]!;
+    return { x: (h[0]! * x + h[1]! * y + h[2]!) / w, y: (h[3]! * x + h[4]! * y + h[5]!) / w };
+  };
+  const markers: PhotoMarker[] = [];
+  for (const [colour, cell] of Object.entries(robots) as Array<[RobotColor, { x: number; y: number } | null]>) {
+    if (!cell) continue;
+    const x0 = cell.x / 16;
+    const y0 = cell.y / 16;
+    const x1 = (cell.x + 1) / 16;
+    const y1 = (cell.y + 1) / 16;
+    const centre = project((x0 + x1) / 2, (y0 + y1) / 2);
+    const rails = [project(x0, y0), project(x1, y0), project(x1, y1), project(x0, y1)];
+    const width = Math.hypot(rails[1]!.x - rails[0]!.x, rails[1]!.y - rails[0]!.y);
+    const height = Math.hypot(rails[3]!.x - rails[0]!.x, rails[3]!.y - rails[0]!.y);
+    markers.push({ ...centre, radius: (width + height) * 0.22, colour: ROBOT_COLORS_CSS[colour] });
+  }
+  return markers;
+}
+
 export class CornerPicker {
   readonly corners: Point[];
   private drag = -1;
+  private markers: PhotoMarker[] = [];
   private zoom = 1;
   private offset = { x: 0, y: 0 };
   private pan: { x: number; y: number } | null = null;
@@ -42,6 +90,11 @@ export class CornerPicker {
     canvas.addEventListener("pointerup", (event) => this.onUp(event), { signal });
     canvas.addEventListener("pointercancel", (event) => this.onUp(event), { signal });
     window.addEventListener("resize", () => this.resize(), { signal });
+    this.render();
+  }
+
+  setMarkers(markers: PhotoMarker[]): void {
+    this.markers = markers;
     this.render();
   }
 
@@ -285,6 +338,42 @@ export class CornerPicker {
       ctx.stroke();
       ctx.setLineDash([]);
     }
+
+    const drawn: Array<{ x: number; y: number; radius: number }> = [];
+    for (const marker of this.markers) {
+      const point = screen(marker.x);
+      const radius = marker.radius * scaleX;
+      drawn.push({ ...point, radius });
+    }
+    for (let pass = 0; pass < 8; pass++) {
+      for (let i = 0; i < drawn.length; i++) {
+        for (let j = i + 1; j < drawn.length; j++) {
+          const a = drawn[i]!;
+          const b = drawn[j]!;
+          const dx = b.x - a.x;
+          const dy = b.y - a.y;
+          const gap = a.radius + b.radius + 4 - Math.hypot(dx, dy);
+          if (gap <= 0) continue;
+          const angle = dx === 0 && dy === 0 ? pass + j : Math.atan2(dy, dx);
+          const push = gap / 2;
+          a.x -= Math.cos(angle) * push;
+          a.y -= Math.sin(angle) * push;
+          b.x += Math.cos(angle) * push;
+          b.y += Math.sin(angle) * push;
+        }
+      }
+    }
+    this.markers.forEach((marker, index) => {
+      const { x, y, radius } = drawn[index]!;
+      ctx.beginPath();
+      ctx.arc(x, y, radius, 0, Math.PI * 2);
+      ctx.lineWidth = Math.max(2, radius * 0.14);
+      ctx.strokeStyle = "rgba(15, 23, 42, 0.85)";
+      ctx.stroke();
+      ctx.lineWidth = Math.max(1.5, radius * 0.1);
+      ctx.strokeStyle = marker.colour;
+      ctx.stroke();
+    });
   }
 }
 
