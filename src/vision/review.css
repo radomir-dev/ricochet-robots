@@ -42,8 +42,17 @@ main.review {
 
 .nav button,
 .nav .button {
-  padding: 6px 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 30px;
+  padding: 0 10px;
   font-size: 13px;
+  line-height: 1;
+}
+
+.nav .state-button {
+  padding: 0 10px;
 }
 
 .button-group {
@@ -92,10 +101,8 @@ main.review {
 
 .state-button {
   min-height: 0;
-  padding: 2px 8px;
-  border-radius: 6px;
-  font-size: 12px;
-  line-height: 15px;
+  border-radius: 8px;
+  font-size: 13px;
 }
 
 .state-button[aria-pressed="true"] {
