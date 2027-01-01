@@ -90,7 +90,6 @@ const recoverBar = required<HTMLDivElement>("#recover");
 const recoverText = required<HTMLSpanElement>("#recover-text");
 const recoverSkip = required<HTMLButtonElement>("#recover-skip");
 const recoverReload = required<HTMLButtonElement>("#recover-reload");
-const resetRobots = required<HTMLButtonElement>("#reset-robots");
 const quarterSelects = [...document.querySelectorAll<HTMLSelectElement>("#quarters select")];
 const robotTray = required<HTMLDivElement>("#robot-tray");
 const prevState = required<HTMLSpanElement>("#prev-state");
@@ -135,7 +134,6 @@ function dragBoard(): void {
   robots = picked as typeof robots;
   htmlBoard.setRobotsOnly(picked);
   renderTray();
-  updateResetState();
   void resolve();
   scheduleSave();
 }
@@ -229,7 +227,6 @@ function show(index: number): void {
   htmlBoardRoot.hidden = false;
   pickerCanvas.hidden = false;
   detectedRobots = null;
-  updateResetState();
   verifiedInput.checked = entry?.verified ?? false;
   document.body.classList.toggle("marked-remove", entry?.remove ?? false);
   setRemoveConfirm(false);
@@ -359,7 +356,6 @@ async function rescan(corners?: Point[] | null): Promise<void> {
     if (saved) robots = { ...saved };
     if (quarterIds.length !== 4) quarterIds = result.quarters.map((q) => q.id);
     syncQuarterSelects();
-    updateResetState();
     await paint();
   } catch (error) {
     recognizedLabel.textContent = `Recognition failed: ${String(error)}`;
@@ -812,7 +808,6 @@ let armedColour: RobotColor | null = null;
 
 function commitRobots(): void {
   unverify();
-  updateResetState();
   void resolve();
   scheduleSave();
 }
@@ -900,19 +895,6 @@ htmlBoardRoot.addEventListener("click", (event) => {
   const colour = armedColour;
   armedColour = null;
   dropRobot(colour, event);
-});
-
-function updateResetState(): void {
-  resetRobots.disabled = !detectedRobots || sameRobots(robots, detectedRobots);
-}
-
-resetRobots.addEventListener("click", () => {
-  if (!detectedRobots) return;
-  player.stop();
-  robots = { ...detectedRobots };
-  htmlBoard.setRobotsOnly(robots);
-  renderTray();
-  commitRobots();
 });
 
 function syncTarget(): void {

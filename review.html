@@ -10,18 +10,11 @@
   <body>
     <main class="review">
       <header class="review-head">
-        <div>
+        <div class="title-block">
           <h1>Board recognition review</h1>
           <p id="sample-name" class="hint">Loading samples…</p>
         </div>
         <div class="nav">
-          <span id="save-status" class="hint"></span>
-          <label class="button" for="file-input" title="Upload a photo">Upload</label>
-          <button id="pick-paste" type="button" title="Paste a photo from the clipboard">Paste</button>
-          <button id="pick-link" type="button" title="Load a photo from a link">Link</button>
-          <button id="pick-camera" type="button" title="Take a photo">Camera</button>
-          <input id="file-input" class="visually-hidden" type="file" accept="image/*" />
-          <label class="toggle"><input id="show-photo" type="checkbox" checked /> Show photo</label>
           <span class="remove-slot">
             <button id="remove" type="button" title="Delete this example and its photo">Remove</button>
             <span id="remove-confirm" class="remove-confirm">
@@ -50,14 +43,24 @@
               </button>
             </span>
           </span>
-          <label class="toggle"><input id="coords" type="checkbox" /> Coords</label>
-          <button id="reset-robots" type="button" title="Drop the manual robots and use the detected ones" disabled>
-            Reset robots
-          </button>
-          <label class="toggle"><input id="verified" type="checkbox" /> Verified</label>
-          <button id="prev" type="button">← Prev <span id="prev-state" class="prefetch"></span></button>
-          <span id="counter" class="counter">–</span>
-          <button id="next" type="button"><span id="next-state" class="prefetch"></span> Next →</button>
+          <div class="button-group" role="group" aria-label="Add a photo">
+            <label class="button" for="file-input" title="Upload a photo">Upload</label>
+            <button id="pick-paste" type="button" title="Paste a photo from the clipboard">Paste</button>
+            <button id="pick-link" type="button" title="Load a photo from a link">Link</button>
+            <button id="pick-camera" type="button" title="Take a photo">Camera</button>
+          </div>
+          <input id="file-input" class="visually-hidden" type="file" accept="image/*" />
+          <div class="toggle-stack">
+            <label class="toggle"><input id="show-photo" type="checkbox" checked /> Show photo</label>
+            <label class="toggle"><input id="coords" type="checkbox" /> Coords</label>
+            <label class="toggle"><input id="verified" type="checkbox" /> Verified</label>
+          </div>
+          <span id="save-status" class="save-status hint"></span>
+          <span class="pager">
+            <button id="prev" type="button">← Prev <span id="prev-state" class="prefetch"></span></button>
+            <span id="counter" class="counter">–</span>
+            <button id="next" type="button"><span id="next-state" class="prefetch"></span> Next →</button>
+          </span>
         </div>
       </header>
 

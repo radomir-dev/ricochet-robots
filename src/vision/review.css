@@ -28,10 +28,77 @@ main.review {
   margin-top: 2px;
 }
 
+.title-block {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
 .nav {
   display: flex;
   align-items: center;
-  gap: 10px;
+  flex: 0 0 auto;
+  gap: 8px;
+}
+
+.nav button,
+.nav .button {
+  padding: 6px 10px;
+  font-size: 13px;
+}
+
+.button-group {
+  display: inline-flex;
+}
+
+.button-group > * {
+  margin-left: -1px;
+  border-radius: 0;
+}
+
+.button-group > :first-child {
+  margin-left: 0;
+  border-radius: 8px 0 0 8px;
+}
+
+.button-group > :last-child {
+  border-radius: 0 8px 8px 0;
+}
+
+.button-group > :hover {
+  position: relative;
+  z-index: 1;
+}
+
+.toggle-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  line-height: 1.15;
+  font-size: 12px;
+}
+
+.toggle-stack .toggle {
+  gap: 4px;
+  font-size: 12px;
+}
+
+.toggle-stack input {
+  margin: 0;
+}
+
+.save-status {
+  display: inline-block;
+  width: 8ch;
+  flex: 0 0 auto;
+  overflow: hidden;
+  white-space: nowrap;
+  text-align: right;
+}
+
+.pager {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
 }
 
 .visually-hidden {
@@ -362,6 +429,16 @@ main.review {
   .nav {
     flex-wrap: wrap;
     gap: 8px;
+  }
+
+  .toggle-stack {
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 8px 12px;
+  }
+
+  .save-status {
+    width: auto;
   }
 
   .nav button,
