@@ -824,7 +824,7 @@ function dropRobot(colour: RobotColor, event: PointerEvent): void {
 
 function drawPhotoMarkers(): void {
   if (!picker) return;
-  picker.setMarkers(photoMarkers(picker.corners, robots));
+  picker.setMarkers(photoMarkers(picker.corners, robots, scan?.photoGrid ?? null));
 }
 
 function placeRobot(colour: RobotColor, cell: Cell): void {

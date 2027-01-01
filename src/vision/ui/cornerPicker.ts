@@ -42,20 +42,24 @@ function cornerProjection(corners: Point[]): ((x: number, y: number) => Point) |
   };
 }
 
+function gridBounds(lines: number[] | undefined, index: number): [number, number] {
+  if (lines && lines.length === 17) return [lines[index]!, lines[index + 1]!];
+  return [index / 16, (index + 1) / 16];
+}
+
 /** Projects robots from board cells (0–16) onto the photo through the picked corners. */
 export function photoMarkers(
   corners: Point[],
   robots: Partial<Record<RobotColor, { x: number; y: number } | null>>,
+  grid: PhotoGrid | null = null,
 ): PhotoMarker[] {
   const project = cornerProjection(corners);
   if (!project) return [];
   const markers: PhotoMarker[] = [];
   for (const [colour, cell] of Object.entries(robots) as Array<[RobotColor, { x: number; y: number } | null]>) {
     if (!cell) continue;
-    const x0 = cell.x / 16;
-    const y0 = cell.y / 16;
-    const x1 = (cell.x + 1) / 16;
-    const y1 = (cell.y + 1) / 16;
+    const [x0, x1] = gridBounds(grid?.xs, cell.x);
+    const [y0, y1] = gridBounds(grid?.ys, cell.y);
     const centre = project((x0 + x1) / 2, (y0 + y1) / 2);
     const rails = [project(x0, y0), project(x1, y0), project(x1, y1), project(x0, y1)];
     const width = Math.hypot(rails[1]!.x - rails[0]!.x, rails[1]!.y - rails[0]!.y);
