@@ -93,17 +93,17 @@
           <div class="board-setup">
             <div id="robot-tray" class="robot-tray"></div>
             <div id="quarters" class="quarters" aria-label="Quarters"></div>
-            <p id="recognized" class="hint"></p>
+            <section id="playback" class="playback" hidden>
+              <button id="step-reset" class="player-reset" type="button" title="Back to the start"></button>
+              <button id="step-prev" class="player-prev" type="button" title="Previous move"></button>
+              <button id="play" class="player-play" type="button" title="Play the solution"></button>
+              <button id="step-next" class="player-next" type="button" title="Next move"></button>
+              <span class="spinner-slot"><span id="solving" class="spinner" hidden title="Solving"></span></span>
+              <span id="step-label" class="hint player-count">0 / 0</span>
+              <ol id="steps" class="steps player-steps"></ol>
+            </section>
           </div>
-          <section id="playback" class="playback" hidden>
-            <button id="step-reset" class="player-reset" type="button" title="Back to the start"></button>
-            <button id="step-prev" class="player-prev" type="button" title="Previous move"></button>
-            <button id="play" class="player-play" type="button" title="Play the solution"></button>
-            <button id="step-next" class="player-next" type="button" title="Next move"></button>
-            <span class="spinner-slot"><span id="solving" class="spinner" hidden title="Solving"></span></span>
-            <span id="step-label" class="hint player-count">0 / 0</span>
-            <ol id="steps" class="steps player-steps"></ol>
-          </section>
+          <p id="recognized" class="hint"></p>
           <p id="credit" class="credit solver-credit" hidden>
             Solution found with the algorithm by
             <a href="https://kevincox.ca/" target="_blank" rel="noopener">Kevin Cox</a>. Check his solver
