@@ -105,4 +105,22 @@ describe("findRobots dark colour fallback", () => {
     expect(robots.black).toBeNull();
     expect(robots.blue).toEqual({ x: 6, y: 0 });
   });
+
+  it("takes a dark cell as the green robot when its colour is lost", () => {
+    const robots = findRobots(
+      board(225, [
+        { x: 0, y: 0, rgb: RED },
+        { x: 2, y: 0, rgb: YELLOW },
+        { x: 6, y: 0, rgb: BLUE },
+        { x: 8, y: 0, rgb: [15, 15, 15], box: [0.22, 0.22, 0.5, 0.78] },
+        { x: 11, y: 10, rgb: [6, 7, 6] },
+      ]),
+    );
+    expect(robots.green).toEqual({ x: 11, y: 10 });
+  });
+
+  it("reads a dim green piece by its faint tint", () => {
+    const robots = findRobots(board(225, [{ x: 11, y: 10, rgb: [10, 30, 16] }]));
+    expect(robots.green).toEqual({ x: 11, y: 10 });
+  });
 });

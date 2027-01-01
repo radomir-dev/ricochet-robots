@@ -11,7 +11,7 @@ interface Candidate {
   share: number;
 }
 
-const DARK_FALLBACK_COLOURS = ["black", "blue"] as const;
+const DARK_FALLBACK_COLOURS = ["black", "blue", "green"] as const;
 
 export function findRobots(image: ImageData, avoid: Cell[] = []): Board["robots"] {
   const plain = detect(image, 1);
@@ -20,10 +20,10 @@ export function findRobots(image: ImageData, avoid: Cell[] = []): Board["robots"
   if (countRobots(robots) !== 4 || missing.length !== 1) return robots;
 
   // A dark piece can lose its colour, so with the other four robots placed the missing
-  // black or blue one is the cell far darker than the board around it.
+  // black, blue or green one is the cell far darker than the board around it.
   const guess = darkestCell(plain.cells, robots, avoid);
   if (!guess) return robots;
-  return missing[0] === "black" ? { ...robots, black: guess } : { ...robots, blue: guess };
+  return { ...robots, [missing[0]]: guess };
 }
 
 function mergeLifted(image: ImageData, robots: Board["robots"]): Board["robots"] {
@@ -260,12 +260,17 @@ function sample(image: ImageData, x: number, y: number): { h: number; s: number;
 function classify(h: number, s: number, v: number): RobotColor | null {
   if (s <= 0.3) return null;
   // A navy piece on a bright board sits below the value floor the lit pieces need.
-  if (v <= 0.2 && !(s > 0.5 && v > 0.08)) return null;
+  if (v <= 0.2 && !(s > 0.5 && v > 0.08) && !isDeepGreen(h, s, v)) return null;
   if (h >= 335 || h < 24) return "red";
   if (h < 60) return "yellow";
   if (h < 170) return "green";
   if (h < 275) return "blue";
   return null;
+}
+
+// A dark green piece keeps only a faint tint, far less saturated than navy.
+function isDeepGreen(h: number, s: number, v: number): boolean {
+  return h >= 90 && h < 170 && s > 0.3 && v > 0.08;
 }
 
 function isDark(s: number, v: number): boolean {
