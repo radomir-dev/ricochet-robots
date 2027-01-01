@@ -64,8 +64,10 @@ const pickerCanvas = required<HTMLCanvasElement>("#picker");
 const nameLabel = required<HTMLParagraphElement>("#sample-name");
 const counter = required<HTMLSpanElement>("#counter");
 const recognizedLabel = required<HTMLParagraphElement>("#recognized");
+const firstButton = required<HTMLButtonElement>("#first");
 const prevButton = required<HTMLButtonElement>("#prev");
 const nextButton = required<HTMLButtonElement>("#next");
+const lastButton = required<HTMLButtonElement>("#last");
 const saveStatus = required<HTMLSpanElement>("#save-status");
 const showPhoto = required<HTMLInputElement>("#show-photo");
 const removeButton = required<HTMLButtonElement>("#remove");
@@ -74,7 +76,6 @@ const removeYes = required<HTMLButtonElement>("#remove-yes");
 const removeNo = required<HTMLButtonElement>("#remove-no");
 const verifiedButton = required<HTMLButtonElement>("#verified");
 const coordsInput = required<HTMLInputElement>("#coords");
-const gridInput = required<HTMLInputElement>("#grid");
 const solverAnchor = required<HTMLAnchorElement>("#solver-link");
 const credit = required<HTMLParagraphElement>("#credit");
 const fileInput = required<HTMLInputElement>("#file-input");
@@ -202,8 +203,10 @@ function show(index: number): void {
   const url = new URL(location.href);
   url.searchParams.set("sample", String(current + 1));
   history.replaceState(null, "", url);
+  firstButton.disabled = current === 0;
   prevButton.disabled = current === 0;
   nextButton.disabled = current === samples.length - 1;
+  lastButton.disabled = current === samples.length - 1;
   coordsInput.checked = coordsPref.get();
   htmlBoard.setShowCoords(coordsPref.get());
   htmlBoardRoot.hidden = false;
@@ -245,7 +248,7 @@ function show(index: number): void {
       picker?.destroy();
       const initial = corners ?? insetCorners(image.naturalWidth, image.naturalHeight);
       picker = new CornerPicker(pickerCanvas, image, initial, onCornersMoved);
-      picker.setShowGrid(gridPref.get());
+      picker.setShowGrid(true);
       void rescan(corners ? picker.corners : null);
     })
     .catch(() => {
@@ -653,6 +656,11 @@ async function go(step: number): Promise<void> {
   if (current + step >= 0 && current + step < samples.length) show(current + step);
 }
 
+async function goTo(index: number): Promise<void> {
+  if (dirty) await save();
+  if (index >= 0 && index < samples.length) show(index);
+}
+
 function scheduleSave(): void {
   dirty = true;
   window.clearTimeout(saveTimer);
@@ -955,8 +963,10 @@ function showEmpty(): void {
   nameLabel.textContent = "No examples left";
   recognizedLabel.textContent = "Upload or paste a photo to start again.";
   counter.textContent = "0 / 0";
+  firstButton.disabled = true;
   prevButton.disabled = true;
   nextButton.disabled = true;
+  lastButton.disabled = true;
   htmlBoardRoot.hidden = true;
   pickerCanvas.hidden = true;
   player.setSolution(null);
@@ -988,17 +998,16 @@ verifiedButton.addEventListener("click", () => {
 });
 const showPhotoPref = useLocalStorage("show-photo", () => !window.matchMedia("(max-width: 900px)").matches);
 const coordsPref = useLocalStorage("coords", false);
-const gridPref = useLocalStorage("grid", false);
 useCheckbox(showPhoto, showPhotoPref);
 useCheckbox(coordsInput, coordsPref);
-useCheckbox(gridInput, gridPref);
 htmlBoard.setShowPhoto(showPhotoPref.get());
 htmlBoard.setShowCoords(coordsPref.get());
 showPhotoPref.subscribe((value) => htmlBoard.setShowPhoto(value));
 coordsPref.subscribe((value) => htmlBoard.setShowCoords(value));
-gridPref.subscribe((value) => picker?.setShowGrid(value));
+firstButton.addEventListener("click", () => void goTo(0));
 prevButton.addEventListener("click", () => void go(-1));
 nextButton.addEventListener("click", () => void go(1));
+lastButton.addEventListener("click", () => void goTo(samples.length - 1));
 
 window.addEventListener("keydown", (event) => {
   const target = event.target;
