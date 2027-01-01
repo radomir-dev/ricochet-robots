@@ -564,7 +564,7 @@ body.marked-remove #sample-name::after {
 
 .quarter-board {
   display: grid;
-  grid-template-columns: repeat(4, 60px);
+  grid-template-columns: repeat(2, 64px);
   gap: 4px;
 }
 
