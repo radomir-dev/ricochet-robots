@@ -90,7 +90,7 @@ main.review {
   margin: 0;
 }
 
-.toggle-stack .state-button {
+.state-button {
   min-height: 0;
   padding: 2px 8px;
   border-radius: 6px;
@@ -98,7 +98,7 @@ main.review {
   line-height: 15px;
 }
 
-.toggle-stack .state-button[aria-pressed="true"] {
+.state-button[aria-pressed="true"] {
   background: var(--accent);
   border-color: var(--accent);
   color: #04121c;
