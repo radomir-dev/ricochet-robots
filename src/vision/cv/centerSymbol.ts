@@ -266,7 +266,7 @@ interface HarmonicStats {
 function chooseShape({ k3r, k4r, k1d, k4w, cw }: HarmonicStats & { cw: number }): Exclude<SymbolShape, "vortex"> {
   if (k3r >= 0.07) return "triangle";
   if (cw >= 0.45) return k4w >= 0.14 && k4r < 0.035 ? "star" : "planet";
-  if (k1d >= 0.18) return "moon";
+  if (k1d >= 0.2) return "moon";
   return k3r > k4r ? "triangle" : "planet";
 }
 

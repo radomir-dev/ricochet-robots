@@ -260,17 +260,12 @@ function sample(image: ImageData, x: number, y: number): { h: number; s: number;
 function classify(h: number, s: number, v: number): RobotColor | null {
   if (s <= 0.3) return null;
   // A navy piece on a bright board sits below the value floor the lit pieces need.
-  if (v <= 0.2 && !(s > 0.5 && v > 0.08) && !isDeepGreen(h, s, v)) return null;
+  if (v <= 0.2 && !(s > 0.5 && v > 0.08)) return null;
   if (h >= 335 || h < 24) return "red";
   if (h < 60) return "yellow";
   if (h < 170) return "green";
   if (h < 275) return "blue";
   return null;
-}
-
-// A dark green piece keeps only a faint tint, far less saturated than navy.
-function isDeepGreen(h: number, s: number, v: number): boolean {
-  return h >= 90 && h < 170 && s > 0.3 && v > 0.08;
 }
 
 function isDark(s: number, v: number): boolean {

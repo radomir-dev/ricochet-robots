@@ -118,9 +118,4 @@ describe("findRobots dark colour fallback", () => {
     );
     expect(robots.green).toEqual({ x: 11, y: 10 });
   });
-
-  it("reads a dim green piece by its faint tint", () => {
-    const robots = findRobots(board(225, [{ x: 11, y: 10, rgb: [10, 30, 16] }]));
-    expect(robots.green).toEqual({ x: 11, y: 10 });
-  });
 });
