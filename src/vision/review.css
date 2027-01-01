@@ -603,6 +603,16 @@ body.marked-remove #sample-name::after {
 .board-setup .playback {
   flex: 1 1 240px;
   margin-top: 0;
+  padding: 10px 12px 12px;
+  border: 1px solid rgb(148 163 184 / 16%);
+  border-radius: 12px;
+}
+
+.board-setup .solver-credit {
+  flex-basis: 100%;
+  margin: 4px 0 0;
+  font-size: 12px;
+  line-height: 1.45;
 }
 
 .board-setup .steps {
