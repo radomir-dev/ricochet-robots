@@ -2,8 +2,13 @@ import { ROBOT_COLORS, SIZE, type Board, type Cell, type RobotColor } from "../s
 import { rgbToHsv } from "./colorSpace";
 
 const ROBOT_SHARE = 0.26;
+const RAW_BLUE_SHARE = 0.6;
 const MIN_BLACK_SHARE = 0.2;
 const BLACK_COLOUR_LIMIT = 0.06;
+const DARK_SHARE = 0.4;
+const DARK_VALUE = 0.3;
+const NEUTRAL_SHARE = 0.9;
+const NEUTRAL_RATIO = 0.7;
 
 interface Candidate {
   x: number;
@@ -17,13 +22,21 @@ export function findRobots(image: ImageData, avoid: Cell[] = []): Board["robots"
   const plain = detect(image, 1);
   const robots = countRobots(plain.robots) === 5 ? plain.robots : mergeLifted(image, plain.robots);
   const missing = DARK_FALLBACK_COLOURS.filter((colour) => !robots[colour]);
-  if (countRobots(robots) !== 4 || missing.length !== 1) return robots;
+  if (countRobots(robots) !== 4 || missing.length !== 1) {
+    if (countRobots(robots) !== 3 || missing.length !== 2 || !missing.includes("black")) return robots;
+    const pair = darkestPair(plain.cells, robots, avoid);
+    if (!pair) return robots;
+    const other = missing.find((colour) => colour !== "black")!;
+    return { ...robots, [other]: pair[0], black: pair[1] };
+  }
 
   // A dark piece can lose its colour, so with the other four robots placed the missing
   // black, blue or green one is the cell far darker than the board around it.
   const guess = darkestCell(plain.cells, robots, avoid);
-  if (!guess) return robots;
-  return { ...robots, [missing[0]]: guess };
+  if (guess) return { ...robots, [missing[0]]: guess };
+  if (missing[0] !== "black") return robots;
+  const neutral = plain.neutrals.find((spot) => !isTaken(robots, spot));
+  return neutral ? { ...robots, black: { x: neutral.x, y: neutral.y } } : robots;
 }
 
 function mergeLifted(image: ImageData, robots: Board["robots"]): Board["robots"] {
@@ -42,23 +55,65 @@ interface DarkCell {
   mean: number;
 }
 
-function detect(image: ImageData, boost: number): { robots: Board["robots"]; cells: DarkCell[] } {
-  const cell = image.width / SIZE;
-  const robots: Board["robots"] = { red: null, yellow: null, green: null, blue: null, black: null };
-  const candidates: Record<RobotColor, Candidate[]> = { red: [], yellow: [], green: [], blue: [], black: [] };
-  const cells: DarkCell[] = [];
+interface Detection {
+  robots: Board["robots"];
+  cells: DarkCell[];
+  neutrals: Candidate[];
+}
 
+interface ReadCell {
+  x: number;
+  y: number;
+  stats: CellStats;
+}
+
+function isTaken(robots: Board["robots"], spot: { x: number; y: number }): boolean {
+  return ROBOT_COLORS.some((colour) => {
+    const cell = robots[colour];
+    return cell?.x === spot.x && cell.y === spot.y;
+  });
+}
+
+function readCells(image: ImageData, boost: number): { read: ReadCell[]; cells: DarkCell[] } {
+  const cell = image.width / SIZE;
+  const read: ReadCell[] = [];
+  const cells: DarkCell[] = [];
   for (let y = 0; y < SIZE; y++) {
     for (let x = 0; x < SIZE; x++) {
       if (isCenterCell(x, y)) continue;
       const stats = cellStats(image, x * cell, (x + 1) * cell, y * cell, (y + 1) * cell, boost);
-      collectCandidates(candidates, stats, x, y);
+      read.push({ x, y, stats });
       cells.push({ x, y, mean: stats.innerMean });
     }
   }
+  return { read, cells };
+}
 
-  for (const colour of ROBOT_COLORS) robots[colour] = standingCell(candidates[colour]);
-  return { robots, cells };
+function pickNeutrals(read: ReadCell[], taken: Set<string>, median: number): Candidate[] {
+  const neutrals = read
+    .filter(({ x, y, stats }) => !taken.has(`${x},${y}`) && neutralBlack(stats, median))
+    .map(({ x, y, stats }) => ({ x, y, share: stats.neutralShare }));
+  return neutrals.toSorted((a, b) => b.share - a.share);
+}
+
+function detect(image: ImageData, boost: number): Detection {
+  const robots: Board["robots"] = { red: null, yellow: null, green: null, blue: null, black: null };
+  const candidates: Record<RobotColor, Candidate[]> = { red: [], yellow: [], green: [], blue: [], black: [] };
+  const { read, cells } = readCells(image, boost);
+  for (const { x, y, stats } of read) collectColourCandidates(candidates, stats, x, y);
+  for (const colour of ["red", "yellow", "green", "blue"] as const) {
+    robots[colour] = standingCell(candidates[colour]);
+  }
+  const taken = new Set<string>();
+  for (const colour of ["red", "yellow", "green", "blue"] as const) {
+    const spot = robots[colour];
+    if (spot) taken.add(`${spot.x},${spot.y}`);
+  }
+  for (const { x, y, stats } of read) {
+    if (!taken.has(`${x},${y}`)) collectBlackCandidates(candidates.black, stats, x, y);
+  }
+  robots.black = standingCell(candidates.black);
+  return { robots, cells, neutrals: pickNeutrals(read, taken, medianMean(cells)) };
 }
 
 const DARKEST_MEAN = 0.12;
@@ -82,15 +137,54 @@ function darkestCell(cells: DarkCell[], robots: Board["robots"], avoid: Cell[]):
   return null;
 }
 
-function collectCandidates(candidates: Record<RobotColor, Candidate[]>, stats: CellStats, x: number, y: number): void {
-  for (const colour of ROBOT_COLORS) {
-    if (colour === "black") continue;
+function darkestPair(cells: DarkCell[], robots: Board["robots"], avoid: Cell[]): [Cell, Cell] | null {
+  const taken = new Set<string>([
+    ...ROBOT_COLORS.map((colour) => robots[colour])
+      .filter((cell) => cell !== null)
+      .map((cell) => `${cell.x},${cell.y}`),
+    ...avoid.map((cell) => `${cell.x},${cell.y}`),
+  ]);
+  const [first, second] = cells.filter((cell) => !taken.has(`${cell.x},${cell.y}`)).toSorted((a, b) => a.mean - b.mean);
+  if (!first || !second || first.mean >= DARKEST_MEAN || second.mean >= DIMMEST_MEAN) return null;
+  return [
+    { x: first.x, y: first.y },
+    { x: second.x, y: second.y },
+  ];
+}
+
+function medianMean(cells: DarkCell[]): number {
+  const sorted = cells.map((cell) => cell.mean).toSorted((a, b) => a - b);
+  return sorted[Math.floor(sorted.length / 2)] ?? 0;
+}
+
+function collectColourCandidates(
+  candidates: Record<RobotColor, Candidate[]>,
+  stats: CellStats,
+  x: number,
+  y: number,
+): void {
+  for (const colour of ["red", "yellow", "green", "blue"] as const) {
     const share = stats.shares[colour];
-    if (share >= ROBOT_SHARE) candidates[colour].push({ x, y, share });
+    if (colour === "blue" && stats.rawBlue >= RAW_BLUE_SHARE) {
+      candidates.blue.push({ x, y, share: Math.max(share, stats.rawBlue) });
+    } else if (share >= ROBOT_SHARE) {
+      candidates[colour].push({ x, y, share });
+    }
   }
-  if (stats.innerDark >= MIN_BLACK_SHARE && stats.innerColour <= BLACK_COLOUR_LIMIT) {
-    candidates.black.push({ x, y, share: stats.innerDark });
+}
+
+function collectBlackCandidates(list: Candidate[], stats: CellStats, x: number, y: number): void {
+  if (stats.innerDark >= MIN_BLACK_SHARE && stats.darkShare >= DARK_SHARE && stats.innerColour <= BLACK_COLOUR_LIMIT) {
+    list.push({ x, y, share: stats.innerDark });
   }
+}
+
+function neutralBlack(stats: CellStats, median: number): boolean {
+  return (
+    stats.neutralShare >= NEUTRAL_SHARE &&
+    stats.innerColour <= BLACK_COLOUR_LIMIT &&
+    stats.innerMean < median * NEUTRAL_RATIO
+  );
 }
 
 /**
@@ -136,6 +230,9 @@ function isCenterCell(x: number, y: number): boolean {
 
 interface CellStats {
   shares: Record<RobotColor, number>;
+  rawBlue: number;
+  darkShare: number;
+  neutralShare: number;
   innerDark: number;
   innerColour: number;
   innerMean: number;
@@ -148,12 +245,13 @@ interface Box {
   bottom: number;
 }
 
-interface Tally {
-  counts: Record<RobotColor, number>;
+interface InnerStats {
   total: number;
-  innerTotal: number;
-  innerSum: number;
-  innerColour: number;
+  sum: number;
+  colour: number;
+  blue: number;
+  dark: number;
+  neutral: number;
 }
 
 /** Dim photos lose the colour thresholds; lift the value channel back before classifying. */
@@ -180,20 +278,24 @@ function cellStats(
 ): CellStats {
   const box = { left, right, top, bottom };
   const inner = innerBox(box);
-  const tally = tallyCells(image, box, inner, boost);
-  const innerMean = tally.innerSum / Math.max(1, tally.innerTotal);
+  const counts = colourCounts(image, box, boost);
+  const tally = innerStats(image, box, inner, boost);
+  const innerTotal = Math.max(1, tally.total);
+  const innerMean = tally.sum / innerTotal;
   const innerDark = countDark(image, box, inner, boost, innerMean);
-
   return {
     shares: {
-      red: tally.counts.red / Math.max(1, tally.total),
-      yellow: tally.counts.yellow / Math.max(1, tally.total),
-      green: tally.counts.green / Math.max(1, tally.total),
-      blue: tally.counts.blue / Math.max(1, tally.total),
+      red: counts.counts.red / Math.max(1, counts.total),
+      yellow: counts.counts.yellow / Math.max(1, counts.total),
+      green: counts.counts.green / Math.max(1, counts.total),
+      blue: counts.counts.blue / Math.max(1, counts.total),
       black: 0,
     },
-    innerDark: innerDark / Math.max(1, tally.innerTotal),
-    innerColour: tally.innerColour / Math.max(1, tally.innerTotal),
+    rawBlue: tally.blue / innerTotal,
+    darkShare: tally.dark / innerTotal,
+    neutralShare: tally.neutral / innerTotal,
+    innerDark: innerDark / innerTotal,
+    innerColour: tally.colour / innerTotal,
     innerMean,
   };
 }
@@ -213,26 +315,41 @@ function inside(x: number, y: number, box: Box): boolean {
   return x >= box.left && x < box.right && y >= box.top && y < box.bottom;
 }
 
-function tallyCells(image: ImageData, box: Box, inner: Box, boost: number): Tally {
+function colourCounts(
+  image: ImageData,
+  box: Box,
+  boost: number,
+): { counts: Record<RobotColor, number>; total: number } {
   const counts: Record<RobotColor, number> = { red: 0, yellow: 0, green: 0, blue: 0, black: 0 };
   let total = 0;
-  let innerSum = 0;
-  let innerTotal = 0;
-  let innerColour = 0;
-
   for (let y = Math.round(box.top); y < Math.round(box.bottom); y += 2) {
     for (let x = Math.round(box.left); x < Math.round(box.right); x += 2) {
       const { h, s, v } = sample(image, x, y);
       const colour = classify(h, s, v * boost);
       total++;
       if (colour) counts[colour]++;
-      if (!inside(x, y, inner)) continue;
-      innerTotal++;
-      innerSum += v;
-      if (colour) innerColour++;
     }
   }
-  return { counts, total, innerTotal, innerSum, innerColour };
+  return { counts, total };
+}
+
+function innerStats(image: ImageData, box: Box, inner: Box, boost: number): InnerStats {
+  const tally: InnerStats = { total: 0, sum: 0, colour: 0, blue: 0, dark: 0, neutral: 0 };
+  for (let y = Math.round(box.top); y < Math.round(box.bottom); y += 2) {
+    for (let x = Math.round(box.left); x < Math.round(box.right); x += 2) {
+      if (inside(x, y, inner)) addInnerSample(tally, sample(image, x, y), boost);
+    }
+  }
+  return tally;
+}
+
+function addInnerSample(tally: InnerStats, { h, s, v }: { h: number; s: number; v: number }, boost: number): void {
+  tally.total++;
+  tally.sum += v;
+  if (classify(h, s, v * boost)) tally.colour++;
+  if (isRawBlue(h, s, v)) tally.blue++;
+  if (v < DARK_VALUE) tally.dark++;
+  if (isNeutral(s, v)) tally.neutral++;
 }
 
 // Black sits far below the cell it stands in; a fixed threshold breaks on dim photos.
@@ -255,6 +372,14 @@ function isDeepDark(image: ImageData, x: number, y: number, boost: number, inner
 function sample(image: ImageData, x: number, y: number): { h: number; s: number; v: number } {
   const at = (y * image.width + x) * 4;
   return rgbToHsv(image.data[at], image.data[at + 1], image.data[at + 2]);
+}
+
+function isRawBlue(h: number, s: number, v: number): boolean {
+  return h >= 170 && h < 285 && s >= 0.25 && v >= 0.12;
+}
+
+function isNeutral(s: number, v: number): boolean {
+  return s < 0.2 && v < 0.8;
 }
 
 function classify(h: number, s: number, v: number): RobotColor | null {

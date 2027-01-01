@@ -118,4 +118,42 @@ describe("findRobots dark colour fallback", () => {
     );
     expect(robots.green).toEqual({ x: 11, y: 10 });
   });
+
+  it("takes a silver grey robot as black", () => {
+    const robots = findRobots(board(225, withColours([{ x: 4, y: 9, rgb: [140, 142, 139] }])));
+    expect(robots.black).toEqual({ x: 4, y: 9 });
+  });
+
+  it("finds a dark blue robot below the value floor of the colour classifier", () => {
+    const robots = findRobots(
+      board(225, [
+        { x: 0, y: 0, rgb: RED },
+        { x: 2, y: 0, rgb: YELLOW },
+        { x: 4, y: 0, rgb: GREEN },
+        { x: 9, y: 5, rgb: [25, 30, 48] },
+      ]),
+    );
+    expect(robots.blue).toEqual({ x: 9, y: 5 });
+  });
+
+  it("does not take a small printed dark mark for a black robot", () => {
+    const robots = findRobots(
+      board(225, withColours([{ x: 4, y: 9, rgb: [20, 25, 32], box: [0.28, 0.35, 0.6, 0.68] }])),
+    );
+    expect(robots.black).toBeNull();
+  });
+
+  it("splits two uncoloured dark pieces between blue and black", () => {
+    const robots = findRobots(
+      board(225, [
+        { x: 0, y: 0, rgb: RED },
+        { x: 2, y: 0, rgb: YELLOW },
+        { x: 4, y: 0, rgb: GREEN },
+        { x: 4, y: 9, rgb: [22, 24, 30] },
+        { x: 11, y: 10, rgb: [6, 7, 6] },
+      ]),
+    );
+    expect(robots.blue).toEqual({ x: 11, y: 10 });
+    expect(robots.black).toEqual({ x: 4, y: 9 });
+  });
 });
