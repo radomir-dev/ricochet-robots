@@ -13,6 +13,18 @@ const COLOURS: Array<{ key: TargetColor; css: string }> = [
 
 const SHAPES: TargetShape[] = ["circle", "triangle", "square", "hex"];
 const VIEWPORT_MARGIN = 8;
+const BOARD_FRACTION = 0.8;
+const PICKER_SIZES = [
+  ["--picker-tile", 34],
+  ["--picker-gap", 6],
+  ["--picker-pad", 10],
+  ["--picker-radius", 12],
+  ["--picker-title", 12],
+  ["--picker-title-gap", 8],
+  ["--picker-option-radius", 8],
+  ["--picker-font", 14],
+  ["--picker-icon", 22],
+] as const;
 
 let popup: HTMLDivElement | null = null;
 let anchor: Element | null = null;
@@ -30,8 +42,25 @@ export function openSymbolPicker(target: Element, onChoose: (choice: SymbolChoic
   place(panel);
 }
 
+function sizeToBoard(panel: HTMLDivElement): void {
+  for (const [name] of PICKER_SIZES) panel.style.removeProperty(name);
+  const board = anchor?.closest<HTMLElement>(".html-board");
+  if (!board || window.matchMedia("(pointer: coarse)").matches) return;
+  const naturalWidth = panel.offsetWidth || 1;
+  const naturalHeight = panel.offsetHeight || 1;
+  const height = Math.min(
+    window.innerHeight - VIEWPORT_MARGIN * 2,
+    board.getBoundingClientRect().height * BOARD_FRACTION,
+  );
+  const width = Math.min(window.innerWidth - VIEWPORT_MARGIN * 2, (height * naturalWidth) / naturalHeight);
+  const scale = Math.max(1, Math.min(height / naturalHeight, width / naturalWidth));
+  if (scale <= 1) return;
+  for (const [name, value] of PICKER_SIZES) panel.style.setProperty(name, `${value * scale}px`);
+}
+
 function place(panel: HTMLDivElement): void {
   if (!anchor) return;
+  sizeToBoard(panel);
   const rect = anchor.getBoundingClientRect();
   const width = panel.offsetWidth;
   const height = panel.offsetHeight;

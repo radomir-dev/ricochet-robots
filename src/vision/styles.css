@@ -485,42 +485,42 @@ button.primary,
 .symbol-popup {
   position: fixed;
   z-index: 20;
-  padding: 10px;
+  padding: var(--picker-pad, 10px);
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: var(--picker-radius, 12px);
   background: #111a24;
   box-shadow: 0 12px 30px rgb(0 0 0 / 45%);
 }
 
 .symbol-popup-title {
-  margin: 0 0 8px;
-  font-size: 12px;
+  margin: 0 0 var(--picker-title-gap, 8px);
+  font-size: var(--picker-title, 12px);
   color: var(--muted);
 }
 
 .symbol-grid {
   display: grid;
-  grid-template-columns: repeat(4, 34px);
-  gap: 6px;
+  grid-template-columns: repeat(4, var(--picker-tile, 34px));
+  gap: var(--picker-gap, 6px);
 }
 
 .symbol-option {
-  width: 34px;
-  height: 34px;
-  min-height: 34px;
+  width: var(--picker-tile, 34px);
+  height: var(--picker-tile, 34px);
+  min-height: var(--picker-tile, 34px);
   padding: 0;
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: var(--picker-option-radius, 8px);
   background: #0b1017;
-  font-size: 14px;
+  font-size: var(--picker-font, 14px);
   line-height: 1;
   cursor: pointer;
 }
 
 .symbol-option img {
   display: block;
-  width: 22px;
-  height: 22px;
+  width: var(--picker-icon, 22px);
+  height: var(--picker-icon, 22px);
 }
 
 .symbol-option:hover {
@@ -693,6 +693,7 @@ button.primary,
     width: min(calc(100vw - 16px), 420px);
     max-height: calc(100dvh - 16px);
     padding: 14px;
+    border-radius: 12px;
     overflow: auto;
   }
 
@@ -710,6 +711,8 @@ button.primary,
     width: auto;
     height: auto;
     min-height: 0;
+    border-radius: 8px;
+    font-size: 14px;
     aspect-ratio: 1;
   }
 
