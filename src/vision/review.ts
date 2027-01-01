@@ -50,6 +50,7 @@ interface Scan {
   centerSymbol: (CenterSymbol & { cell: Cell }) | null;
   centerOffset: Cell;
   grid: { xs: number[]; ys: number[] };
+  photoGrid?: { xs: number[]; ys: number[] };
   mirrors: Array<{ x: number; y: number; left: boolean; colour: RobotColor }>;
   targets: Target[];
   chosen: number;
@@ -73,6 +74,7 @@ const removeYes = required<HTMLButtonElement>("#remove-yes");
 const removeNo = required<HTMLButtonElement>("#remove-no");
 const verifiedButton = required<HTMLButtonElement>("#verified");
 const coordsInput = required<HTMLInputElement>("#coords");
+const gridInput = required<HTMLInputElement>("#grid");
 const solverAnchor = required<HTMLAnchorElement>("#solver-link");
 const credit = required<HTMLParagraphElement>("#credit");
 const fileInput = required<HTMLInputElement>("#file-input");
@@ -243,6 +245,7 @@ function show(index: number): void {
       picker?.destroy();
       const initial = corners ?? insetCorners(image.naturalWidth, image.naturalHeight);
       picker = new CornerPicker(pickerCanvas, image, initial, onCornersMoved);
+      picker.setShowGrid(gridPref.get());
       void rescan(corners ? picker.corners : null);
     })
     .catch(() => {
@@ -330,6 +333,7 @@ async function rescan(corners?: Point[] | null): Promise<void> {
     if (token !== loadToken) return;
     if (!corners && picker) picker.setCorners(result.corners);
     scan = result;
+    picker?.setGrid(result.photoGrid ?? null);
     detectedRobots = { ...result.board.robots };
     robots = { ...result.board.robots };
     const saved = notes[samples[current].file]?.robots;
@@ -984,12 +988,15 @@ verifiedButton.addEventListener("click", () => {
 });
 const showPhotoPref = useLocalStorage("show-photo", () => !window.matchMedia("(max-width: 900px)").matches);
 const coordsPref = useLocalStorage("coords", false);
+const gridPref = useLocalStorage("grid", false);
 useCheckbox(showPhoto, showPhotoPref);
 useCheckbox(coordsInput, coordsPref);
+useCheckbox(gridInput, gridPref);
 htmlBoard.setShowPhoto(showPhotoPref.get());
 htmlBoard.setShowCoords(coordsPref.get());
 showPhotoPref.subscribe((value) => htmlBoard.setShowPhoto(value));
 coordsPref.subscribe((value) => htmlBoard.setShowCoords(value));
+gridPref.subscribe((value) => picker?.setShowGrid(value));
 prevButton.addEventListener("click", () => void go(-1));
 nextButton.addEventListener("click", () => void go(1));
 

@@ -35,7 +35,7 @@ export async function recogniseImage(
   const source = await decode(imagePath);
   const candidates = detectBoardCornerCandidates(source);
   const autoCorners = candidates[0] ?? null;
-  const { quad, even, parsed } = readBoard(source, quadsToTry(corners, candidates, source));
+  const { quad, even, parsed, photoGrid } = readBoard(source, quadsToTry(corners, candidates, source));
 
   const targets = boardTargets(parsed.quarters);
   const found = locateTarget(
@@ -63,6 +63,7 @@ export async function recogniseImage(
     centerSymbol: parsed.centerSymbol,
     centerOffset: parsed.centerOffset,
     grid: parsed.grid,
+    photoGrid,
     targets,
     chosen,
     warped: await toPng(even),
@@ -87,6 +88,7 @@ export interface ScanResult {
   centerSymbol: unknown;
   centerOffset: Rectangle;
   grid: { xs: number[]; ys: number[] };
+  photoGrid: { xs: number[]; ys: number[] };
   mirrors: Array<{ x: number; y: number; left: boolean; colour: string }>;
   link: string | null;
   solution: unknown;

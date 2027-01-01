@@ -65,7 +65,7 @@ async function scan(request: ScanRequest) {
   const autoCorners = candidates[0] ?? null;
   const manual = request.corners?.length === 4 ? [request.corners] : [];
   const quads = manual.length ? manual : candidates.length ? candidates : [inset(source.width, source.height)];
-  const { quad, even, parsed } = readBoard(source, quads);
+  const { quad, even, parsed, photoGrid } = readBoard(source, quads);
 
   // A robot cannot stand on a mirror, so one detected under a piece is a misread.
   const occupied = new Set(
@@ -95,6 +95,7 @@ async function scan(request: ScanRequest) {
     centerSymbol: symbol,
     centerOffset: parsed.centerOffset,
     grid: parsed.grid,
+    photoGrid,
     targets,
     chosen,
     mirrors: [...boardMirrors(parsed.quarters).values()]

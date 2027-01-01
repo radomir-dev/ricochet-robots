@@ -17,12 +17,13 @@ export interface PhotoMarker {
   colour: string;
 }
 
-/** Projects robots from board cells (0–16) onto the photo through the picked corners. */
-export function photoMarkers(
-  corners: Point[],
-  robots: Partial<Record<RobotColor, { x: number; y: number } | null>>,
-): PhotoMarker[] {
-  if (corners.length !== 4) return [];
+export interface PhotoGrid {
+  xs: number[];
+  ys: number[];
+}
+
+function cornerProjection(corners: Point[]): ((x: number, y: number) => Point) | null {
+  if (corners.length !== 4) return null;
   const unit = [
     { x: 0, y: 0 },
     { x: 1, y: 0 },
@@ -33,12 +34,21 @@ export function photoMarkers(
   try {
     h = solveHomography(unit, corners);
   } catch {
-    return [];
+    return null;
   }
-  const project = (x: number, y: number): Point => {
+  return (x, y) => {
     const w = h[6]! * x + h[7]! * y + h[8]!;
     return { x: (h[0]! * x + h[1]! * y + h[2]!) / w, y: (h[3]! * x + h[4]! * y + h[5]!) / w };
   };
+}
+
+/** Projects robots from board cells (0–16) onto the photo through the picked corners. */
+export function photoMarkers(
+  corners: Point[],
+  robots: Partial<Record<RobotColor, { x: number; y: number } | null>>,
+): PhotoMarker[] {
+  const project = cornerProjection(corners);
+  if (!project) return [];
   const markers: PhotoMarker[] = [];
   for (const [colour, cell] of Object.entries(robots) as Array<[RobotColor, { x: number; y: number } | null]>) {
     if (!cell) continue;
@@ -59,6 +69,8 @@ export class CornerPicker {
   readonly corners: Point[];
   private drag = -1;
   private markers: PhotoMarker[] = [];
+  private grid: PhotoGrid | null = null;
+  private showGrid = false;
   private zoom = 1;
   private offset = { x: 0, y: 0 };
   private pan: { x: number; y: number } | null = null;
@@ -100,6 +112,16 @@ export class CornerPicker {
 
   setCorners(corners: Point[]): void {
     this.corners.splice(0, this.corners.length, ...corners.map((corner) => ({ ...corner })));
+    this.render();
+  }
+
+  setGrid(grid: PhotoGrid | null): void {
+    this.grid = grid;
+    this.render();
+  }
+
+  setShowGrid(show: boolean): void {
+    this.showGrid = show;
     this.render();
   }
 
@@ -311,6 +333,8 @@ export class CornerPicker {
       y: (point.y - this.offset.y) * scaleY,
     });
 
+    this.drawGrid(ctx, screen, width, height);
+
     ctx.lineWidth = Math.max(2, Math.min(width, height) * 0.004);
     ctx.strokeStyle = "#38bdf8";
     ctx.beginPath();
@@ -356,6 +380,35 @@ export class CornerPicker {
       ctx.strokeStyle = marker.colour;
       ctx.stroke();
     });
+  }
+
+  private drawGrid(
+    ctx: CanvasRenderingContext2D,
+    screen: (point: Point) => Point,
+    width: number,
+    height: number,
+  ): void {
+    if (!this.showGrid || !this.grid) return;
+    const project = cornerProjection(this.corners);
+    if (!project) return;
+    ctx.save();
+    ctx.strokeStyle = "rgba(250, 204, 21, 0.85)";
+    ctx.lineWidth = Math.max(1, Math.min(width, height) * 0.0015);
+    ctx.beginPath();
+    for (const x of this.grid.xs) {
+      const from = screen(project(x, 0));
+      const to = screen(project(x, 1));
+      ctx.moveTo(from.x, from.y);
+      ctx.lineTo(to.x, to.y);
+    }
+    for (const y of this.grid.ys) {
+      const from = screen(project(0, y));
+      const to = screen(project(1, y));
+      ctx.moveTo(from.x, from.y);
+      ctx.lineTo(to.x, to.y);
+    }
+    ctx.stroke();
+    ctx.restore();
   }
 }
 
