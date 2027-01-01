@@ -149,7 +149,9 @@ export function createQuarterPicker(root: HTMLElement, onChange: (ids: string[])
   }
 
   document.addEventListener("pointerdown", (event) => {
-    if (!popup.hidden && !root.contains(event.target as Node)) close();
+    if (popup.hidden) return;
+    const target = event.target as Node;
+    if (!popup.contains(target) && !board.contains(target)) close();
   });
   document.addEventListener("keydown", (event) => {
     if (event.key === "Escape") close();
