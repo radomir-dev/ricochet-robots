@@ -549,10 +549,48 @@ body.marked-remove #sample-name::after {
 }
 
 .quarters {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
   margin-top: 8px;
-  font-size: 13px;
+}
+
+.quarter-board {
+  display: grid;
+  grid-template-columns: repeat(2, 88px);
+  gap: 6px;
+}
+
+.quarter-slot,
+.quarter-option {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 4px;
+  font-size: 11px;
+  line-height: 1;
+  color: var(--muted);
+}
+
+.quarter-slot svg,
+.quarter-option svg {
+  width: 100%;
+  aspect-ratio: 1;
+}
+
+.quarter-slot.open,
+.quarter-option.current {
+  border-color: var(--accent);
+  color: var(--text);
+}
+
+.quarter-popup {
+  position: fixed;
+  z-index: 20;
+  display: grid;
+  grid-template-columns: repeat(4, 72px);
+  gap: 6px;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 45%);
 }

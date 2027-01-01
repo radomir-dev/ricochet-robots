@@ -6,6 +6,7 @@ import type { Point } from "./cv/homography";
 import { QUARTERS, type Quarter } from "./cv/quarters";
 import { boardTargets, locateTarget, type BoardTarget } from "./cv/shareLink";
 import type { TargetShape } from "./cv/quarterTargets";
+import { createQuarterPicker } from "./ui/quarterPicker";
 import { openSymbolPicker, type SymbolChoice } from "./ui/symbolPicker";
 import { robotCount } from "./solver/boardState";
 import { useCheckbox, useLocalStorage } from "./ui/userPrefs";
@@ -90,7 +91,12 @@ const recoverBar = required<HTMLDivElement>("#recover");
 const recoverText = required<HTMLSpanElement>("#recover-text");
 const recoverSkip = required<HTMLButtonElement>("#recover-skip");
 const recoverReload = required<HTMLButtonElement>("#recover-reload");
-const quarterSelects = [...document.querySelectorAll<HTMLSelectElement>("#quarters select")];
+const quarterPicker = createQuarterPicker(required<HTMLDivElement>("#quarters"), (ids) => {
+  quarterIds = ids;
+  unverify();
+  void paint();
+  scheduleSave();
+});
 const robotTray = required<HTMLDivElement>("#robot-tray");
 const prevState = required<HTMLSpanElement>("#prev-state");
 const nextState = required<HTMLSpanElement>("#next-state");
@@ -175,33 +181,7 @@ async function api<T>(path: string, body?: unknown): Promise<T> {
   return response.json() as Promise<T>;
 }
 
-function buildQuarterSelects(): void {
-  for (const slot of [0, 1, 2, 3]) {
-    const select = quarterSelects[slot];
-    if (!select) continue;
-    for (const quarter of QUARTERS) {
-      const option = document.createElement("option");
-      option.value = quarter.id;
-      option.textContent = quarter.id;
-      select.append(option);
-    }
-    select.addEventListener("change", () => {
-      quarterIds = quarterSelects.map((one) => one.value);
-      unverify();
-      void paint();
-      scheduleSave();
-    });
-  }
-}
-
-function syncQuarterSelects(): void {
-  quarterSelects.forEach((select, slot) => {
-    if (quarterIds[slot]) select.value = quarterIds[slot];
-  });
-}
-
 async function boot(): Promise<void> {
-  buildQuarterSelects();
   [samples, notes] = await Promise.all([api<Sample[]>("/api/samples"), api<Record<string, Note>>("/api/notes")]);
   const requested = Number.parseInt(new URLSearchParams(location.search).get("sample") ?? "1", 10);
   show(Number.isFinite(requested) ? requested - 1 : 0);
@@ -355,7 +335,7 @@ async function rescan(corners?: Point[] | null): Promise<void> {
     const saved = notes[samples[current].file]?.robots;
     if (saved) robots = { ...saved };
     if (quarterIds.length !== 4) quarterIds = result.quarters.map((q) => q.id);
-    syncQuarterSelects();
+    quarterPicker.set(quarterIds);
     await paint();
   } catch (error) {
     recognizedLabel.textContent = `Recognition failed: ${String(error)}`;
