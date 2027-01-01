@@ -32,6 +32,7 @@ interface Note {
   detected?: { corners: Point[] | null; robots: Board["robots"] | null } | null;
   center?: CenterOverride | null;
   quarters?: string[] | null;
+  walls?: { hWalls: number[]; vWalls: number[] } | null;
 }
 
 interface Target {
@@ -526,15 +527,21 @@ function onCornersMoved(): void {
 async function save(): Promise<void> {
   const sample = samples[current];
   if (!sample) return;
+  const verified = verifiedInput.checked;
   const payload = {
     file: sample.file,
     note: notes[sample.file]?.note ?? "",
-    verified: verifiedInput.checked,
+    verified,
     corners: picker ? picker.corners.map(({ x, y }) => ({ x: Math.round(x), y: Math.round(y) })) : null,
     autoCorners: scan?.autoCorners ?? null,
-    robots: detectedRobots && !sameRobots(robots, detectedRobots) ? { ...robots } : null,
-    center: centerOverride,
-    quarters: scan && quarterIds.length === 4 && !sameQuarters(quarterIds, scan) ? [...quarterIds] : null,
+    robots: verified ? { ...robots } : detectedRobots && !sameRobots(robots, detectedRobots) ? { ...robots } : null,
+    center: verified ? (centerOverride ?? choiceOf(scan?.centerSymbol)) : centerOverride,
+    quarters: verified
+      ? [...quarterIds]
+      : scan && quarterIds.length === 4 && !sameQuarters(quarterIds, scan)
+        ? [...quarterIds]
+        : null,
+    walls: verified && scan ? { hWalls: [...scan.board.hWalls], vWalls: [...scan.board.vWalls] } : null,
     detected: {
       corners: scan ? scan.corners.map(({ x, y }) => ({ x: Math.round(x), y: Math.round(y) })) : null,
       robots: detectedRobots,
