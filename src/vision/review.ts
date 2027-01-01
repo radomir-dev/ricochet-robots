@@ -256,7 +256,7 @@ function show(index: number): void {
 }
 
 const imageCache = new Map<string, HTMLImageElement>();
-const IMAGE_CACHE_LIMIT = 6;
+const IMAGE_CACHE_LIMIT = 8;
 
 function loadImage(file: string): Promise<HTMLImageElement> {
   const cached = imageCache.get(file);
@@ -494,7 +494,7 @@ function warpedImage(source: string): Promise<ImageData> {
       ctx.drawImage(image, 0, 0);
       const data = ctx.getImageData(0, 0, canvas.width, canvas.height);
       warpedCache.set(source, data);
-      while (warpedCache.size > 8) warpedCache.delete(warpedCache.keys().next().value as string);
+      while (warpedCache.size > 10) warpedCache.delete(warpedCache.keys().next().value as string);
       done(data);
     };
     image.onerror = () => reject(new Error("warped image failed"));
