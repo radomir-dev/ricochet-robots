@@ -78,6 +78,7 @@ main.review {
 }
 
 .toggle-stack .toggle {
+  min-height: 0;
   gap: 4px;
   line-height: 13px;
   font-size: 12px;
