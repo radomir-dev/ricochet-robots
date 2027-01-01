@@ -1,6 +1,7 @@
 import type { Point } from "../cv/homography";
 
 const MAX_ZOOM = 8;
+const DOUBLE_CLICK_ZOOM = 4;
 
 interface View {
   w: number;
@@ -35,6 +36,7 @@ export class CornerPicker {
 
     const { signal } = this.listeners;
     canvas.addEventListener("wheel", (event) => this.onWheel(event), { signal, passive: false });
+    canvas.addEventListener("dblclick", (event) => this.onDoubleClick(event), { signal });
     canvas.addEventListener("pointerdown", (event) => this.onDown(event), { signal });
     canvas.addEventListener("pointermove", (event) => this.onMove(event), { signal });
     canvas.addEventListener("pointerup", (event) => this.onUp(event), { signal });
@@ -103,6 +105,19 @@ export class CornerPicker {
     const { w, h } = this.view();
     const anchor = { x: this.offset.x + fx * w, y: this.offset.y + fy * h };
     this.anchorZoom(this.zoom * (event.deltaY < 0 ? 1.2 : 1 / 1.2), fx, fy, anchor);
+    this.render();
+  }
+
+  private onDoubleClick(event: MouseEvent): void {
+    if (this.zoom > 1) {
+      this.zoom = 1;
+      this.offset = { x: 0, y: 0 };
+    } else {
+      const rect = this.canvas.getBoundingClientRect();
+      const fx = (event.clientX - rect.left) / Math.max(1, rect.width);
+      const fy = (event.clientY - rect.top) / Math.max(1, rect.height);
+      this.anchorZoom(DOUBLE_CLICK_ZOOM, fx, fy, { x: fx * this.imageWidth, y: fy * this.imageHeight });
+    }
     this.render();
   }
 
