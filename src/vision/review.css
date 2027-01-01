@@ -72,17 +72,20 @@ main.review {
 .toggle-stack {
   display: flex;
   flex-direction: column;
-  gap: 0;
-  line-height: 1.15;
+  gap: 1px;
+  line-height: 1;
   font-size: 12px;
 }
 
 .toggle-stack .toggle {
   gap: 4px;
+  line-height: 13px;
   font-size: 12px;
 }
 
 .toggle-stack input {
+  width: 13px;
+  height: 13px;
   margin: 0;
 }
 
