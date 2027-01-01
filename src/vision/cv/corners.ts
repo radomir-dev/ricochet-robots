@@ -45,6 +45,7 @@ function refineQuad(gray: Float32Array, box: BoardRegion, width: number, height:
   const bw = box.x1 - box.x0;
   const bh = box.y1 - box.y0;
   const margin = Math.round(box.tight ? Math.max(5, 0.05 * Math.min(bw, bh)) : Math.max(12, 0.12 * Math.min(bw, bh)));
+  const reach = Math.max(8, Math.round(0.06 * Math.min(bw, bh)));
   const interior = regionMedian(
     gray,
     width,
@@ -55,10 +56,10 @@ function refineQuad(gray: Float32Array, box: BoardRegion, width: number, height:
   );
 
   const fitted = {
-    top: fitSide(gray, box, width, height, "top", margin, interior),
-    bottom: fitSide(gray, box, width, height, "bottom", margin, interior),
-    left: fitSide(gray, box, width, height, "left", margin, interior),
-    right: fitSide(gray, box, width, height, "right", margin, interior),
+    top: fitSide(gray, box, width, height, "top", margin, interior, reach),
+    bottom: fitSide(gray, box, width, height, "bottom", margin, interior, reach),
+    left: fitSide(gray, box, width, height, "left", margin, interior, reach),
+    right: fitSide(gray, box, width, height, "right", margin, interior, reach),
   };
   const foundCount = Object.values(fitted).filter(Boolean).length;
   if (foundCount < 2) return null;
@@ -86,13 +87,23 @@ function fitSide(
   side: Side,
   margin: number,
   interior: number,
+  reach: number,
 ): Line | null {
   const points: Point[] = [];
   for (let i = 0; i < 48; i++) {
-    const hit = scanEdge(gray, box, width, height, side, 0.08 + (0.84 * i) / 47, margin, interior);
+    const hit = scanEdge(gray, box, width, height, side, 0.08 + (0.84 * i) / 47, margin, interior, reach);
     if (hit) points.push(hit);
   }
   return fitLineRansac(points, side === "left" || side === "right");
+}
+
+interface Ray {
+  gray: (pos: number) => number;
+  inMask: (pos: number) => number;
+  limit: number;
+  step: number;
+  interior: number;
+  reach: number;
 }
 
 function scanEdge(
@@ -104,6 +115,7 @@ function scanEdge(
   t: number,
   margin: number,
   interior: number,
+  reach: number,
 ): Point | null {
   const horizontal = side === "top" || side === "bottom";
   const fixed = horizontal ? Math.round(box.x0 + t * (box.x1 - box.x0)) : Math.round(box.y0 + t * (box.y1 - box.y0));
@@ -111,29 +123,45 @@ function scanEdge(
   const est = maskEdge(box.mask, width, height, fixed, side);
   if (est < 0) return null;
 
-  const step = side === "top" || side === "left" ? 1 : -1;
+  const at = (data: ArrayLike<number>, pos: number) =>
+    horizontal ? data[pos * width + fixed] : data[fixed * width + pos];
+  const ray: Ray = {
+    gray: (pos) => at(gray, pos),
+    inMask: (pos) => at(box.mask, pos),
+    limit,
+    step: side === "top" || side === "left" ? 1 : -1,
+    interior,
+    reach,
+  };
   const lo = Math.max(0, est - margin);
   const hi = Math.min(limit - 1, est + margin);
-  for (let pos = step > 0 ? lo : hi; step > 0 ? pos <= hi : pos >= lo; pos += step) {
-    const inStart = pos + step * 2;
-    const inEnd = pos + step * 7;
-    if (inStart < 0 || inStart >= limit || inEnd < 0 || inEnd >= limit) continue;
-    const value = horizontal ? gray[pos * width + fixed] : gray[fixed * width + pos];
-    if (value >= interior * 0.65) continue;
-    const probe = pos + step * 5;
-    if (
-      probe >= 0 &&
-      probe < limit &&
-      !(horizontal ? box.mask[probe * width + fixed] : box.mask[fixed * width + probe])
-    )
-      continue;
-    let sum = 0;
-    const a = Math.min(inStart, inEnd);
-    const b = Math.max(inStart, inEnd);
-    for (let k = a; k <= b; k++) sum += horizontal ? gray[k * width + fixed] : gray[fixed * width + k];
-    if (sum / (b - a + 1) > interior * 0.8) return horizontal ? { x: fixed, y: pos } : { x: pos, y: fixed };
+  for (let pos = ray.step > 0 ? lo : hi; ray.step > 0 ? pos <= hi : pos >= lo; pos += ray.step) {
+    if (!isBoardEdge(ray, pos)) continue;
+    return horizontal ? { x: fixed, y: pos } : { x: pos, y: fixed };
   }
   return null;
+}
+
+function isBoardEdge(ray: Ray, pos: number): boolean {
+  const { step, limit, interior } = ray;
+  const inEnd = pos + step * 7;
+  if (pos + step * 2 < 0 || pos + step * 2 >= limit || inEnd < 0 || inEnd >= limit) return false;
+  if (ray.gray(pos) >= interior * 0.65) return false;
+  const probe = pos + step * 5;
+  if (probe >= 0 && probe < limit && !ray.inMask(probe)) return false;
+  let sum = 0;
+  for (let k = 2; k <= 7; k++) sum += ray.gray(pos + step * k);
+  return sum / 6 > interior * 0.8 && !darkBandAhead(ray, pos);
+}
+
+function darkBandAhead(ray: Ray, pos: number): boolean {
+  let dark = 0;
+  for (let k = 5; k <= ray.reach; k++) {
+    const at = pos + ray.step * k;
+    if (at < 0 || at >= ray.limit) break;
+    if (ray.gray(at) < ray.interior * 0.65) dark++;
+  }
+  return dark >= 2;
 }
 
 function maskEdge(mask: Uint8Array, width: number, height: number, fixed: number, side: Side): number {

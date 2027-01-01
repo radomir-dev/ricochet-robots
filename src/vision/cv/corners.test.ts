@@ -23,7 +23,7 @@ function makeSyntheticPhoto(
       const ry = ((y - rect.y0) * 16) / bh;
       const onBorder = x - rect.x0 < 3 || rect.x1 - x < 3 || y - rect.y0 < 3 || rect.y1 - y < 3;
       const onGrid = Math.abs(rx - Math.round(rx)) < 0.1 || Math.abs(ry - Math.round(ry)) < 0.1;
-      const shade = onBorder ? 28 : onGrid ? 85 : 220;
+      const shade = onBorder ? 28 : onGrid ? 160 : 220;
       const at = (y * width + x) * 4;
       data[at] = shade;
       data[at + 1] = shade;
