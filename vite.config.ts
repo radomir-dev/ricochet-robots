@@ -66,6 +66,7 @@ export default defineConfig(({ command }) => {
           home: "index.html",
           vision: "vision/index.html",
           review: "review.html",
+          centres: "centres.html",
         },
       },
     },

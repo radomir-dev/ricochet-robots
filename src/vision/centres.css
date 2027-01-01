@@ -1,0 +1,72 @@
+main.centres {
+  max-width: 520px;
+  padding: 20px 16px 64px;
+}
+
+.centres-head {
+  display: flex;
+  align-items: baseline;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.centres-head h1 {
+  margin: 0;
+  font-size: 18px;
+}
+
+.centres-head a {
+  margin-left: auto;
+  color: var(--accent);
+}
+
+.centre-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.centre-row {
+  display: grid;
+  grid-template-columns: 240px 120px;
+  grid-template-rows: 240px auto;
+  gap: 4px 16px;
+  align-items: center;
+  min-height: 264px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel);
+}
+
+.centre-row canvas {
+  width: 240px;
+  height: 240px;
+  border-radius: 8px;
+  background: #0b1017;
+}
+
+.centre-row .hint {
+  grid-column: 1 / -1;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.centre-row.failed {
+  opacity: 0.5;
+}
+
+.centre-symbol {
+  width: 120px;
+  height: 120px;
+  padding: 12px;
+}
+
+.centre-symbol img {
+  width: 100%;
+  height: 100%;
+}
