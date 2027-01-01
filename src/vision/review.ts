@@ -3,8 +3,8 @@ import "./review.css";
 import { isCellTaken, type Board, type Cell, type RobotColor } from "./solver/boardState";
 import type { CenterSymbol } from "./cv/centerSymbol";
 import type { Point } from "./cv/homography";
-import type { Quarter } from "./cv/quarters";
-import { locateTarget, type BoardTarget } from "./cv/shareLink";
+import { QUARTERS, type Quarter } from "./cv/quarters";
+import { boardTargets, locateTarget, type BoardTarget } from "./cv/shareLink";
 import type { TargetShape } from "./cv/quarterTargets";
 import { openSymbolPicker, type SymbolChoice } from "./ui/symbolPicker";
 import { robotCount } from "./solver/boardState";
@@ -31,6 +31,7 @@ interface Note {
   robots?: Board["robots"] | null;
   detected?: { corners: Point[] | null; robots: Board["robots"] | null } | null;
   center?: CenterOverride | null;
+  quarters?: string[] | null;
 }
 
 interface Target {
@@ -89,6 +90,7 @@ const recoverText = required<HTMLSpanElement>("#recover-text");
 const recoverSkip = required<HTMLButtonElement>("#recover-skip");
 const recoverReload = required<HTMLButtonElement>("#recover-reload");
 const resetRobots = required<HTMLButtonElement>("#reset-robots");
+const quarterSelects = [...document.querySelectorAll<HTMLSelectElement>("#quarters select")];
 const robotTray = required<HTMLDivElement>("#robot-tray");
 const prevState = required<HTMLSpanElement>("#prev-state");
 const nextState = required<HTMLSpanElement>("#next-state");
@@ -144,6 +146,7 @@ let picker: CornerPicker | null = null;
 let scan: Scan | null = null;
 let robots: Board["robots"] = emptyRobots();
 let detectedRobots: Board["robots"] | null = null;
+let quarterIds: string[] = [];
 let dirty = false;
 let timer = 0;
 let saveTimer = 0;
@@ -173,7 +176,33 @@ async function api<T>(path: string, body?: unknown): Promise<T> {
   return response.json() as Promise<T>;
 }
 
+function buildQuarterSelects(): void {
+  for (const slot of [0, 1, 2, 3]) {
+    const select = quarterSelects[slot];
+    if (!select) continue;
+    for (const quarter of QUARTERS) {
+      const option = document.createElement("option");
+      option.value = quarter.id;
+      option.textContent = quarter.id;
+      select.append(option);
+    }
+    select.addEventListener("change", () => {
+      quarterIds = quarterSelects.map((one) => one.value);
+      unverify();
+      void paint();
+      scheduleSave();
+    });
+  }
+}
+
+function syncQuarterSelects(): void {
+  quarterSelects.forEach((select, slot) => {
+    if (quarterIds[slot]) select.value = quarterIds[slot];
+  });
+}
+
 async function boot(): Promise<void> {
+  buildQuarterSelects();
   [samples, notes] = await Promise.all([api<Sample[]>("/api/samples"), api<Record<string, Note>>("/api/notes")]);
   const requested = Number.parseInt(new URLSearchParams(location.search).get("sample") ?? "1", 10);
   show(Number.isFinite(requested) ? requested - 1 : 0);
@@ -185,6 +214,7 @@ function show(index: number): void {
   const sample = samples[current];
   const entry = notes[sample.file];
   centerOverride = entry?.center ?? null;
+  quarterIds = entry?.quarters?.length === 4 ? [...entry.quarters] : [];
 
   nameLabel.textContent = sample.file + (sample.created ? ` · ${sample.created.slice(0, 10)}` : "");
   counter.textContent = `${current + 1} / ${samples.length}`;
@@ -326,6 +356,8 @@ async function rescan(corners?: Point[] | null): Promise<void> {
     robots = { ...result.board.robots };
     const saved = notes[samples[current].file]?.robots;
     if (saved) robots = { ...saved };
+    if (quarterIds.length !== 4) quarterIds = result.quarters.map((q) => q.id);
+    syncQuarterSelects();
     updateResetState();
     await paint();
   } catch (error) {
@@ -358,13 +390,12 @@ async function paint(): Promise<void> {
   };
   const image = await warpedImage(scan.warped);
   const symbol = overrideSymbol(scan.centerSymbol);
-  htmlBoard.setRobots(image, board, symbol, scan.quarters as unknown as Quarter[]);
+  const quarters = boardQuarters(scan);
+  htmlBoard.setRobots(image, board, symbol, quarters);
   htmlBoard.setMirrors(scan.mirrors);
   syncTarget();
 
-  const labels = scan.quarters
-    .map((q) => q.id.replace(/^([a-z])[a-z]*-/, (_match, initial: string) => initial.toUpperCase()))
-    .join("·");
+  const labels = quarters.map(shortQuarter).join("·");
   const symbolLabel = !symbol
     ? "none"
     : `${
@@ -431,7 +462,8 @@ async function warm(file: string): Promise<void> {
     await warpedImage(cached.warped);
     const saved = notes[file]?.robots;
     const positions = saved ? { ...cached.board.robots, ...saved } : cached.board.robots;
-    const target = targetFor(cached, notes[file]?.center ?? null);
+    const savedQuarters = notes[file]?.quarters ?? [];
+    const target = targetFor(cached, notes[file]?.center ?? null, savedQuarters);
     if (target) await solveCached(cached, positions, target);
     prefetchState.set(key, "ready");
   } catch {
@@ -502,6 +534,7 @@ async function save(): Promise<void> {
     autoCorners: scan?.autoCorners ?? null,
     robots: detectedRobots && !sameRobots(robots, detectedRobots) ? { ...robots } : null,
     center: centerOverride,
+    quarters: scan && quarterIds.length === 4 && !sameQuarters(quarterIds, scan) ? [...quarterIds] : null,
     detected: {
       corners: scan ? scan.corners.map(({ x, y }) => ({ x: Math.round(x), y: Math.round(y) })) : null,
       robots: detectedRobots,
@@ -568,11 +601,36 @@ const SHAPE_NAME: Record<CenterSymbol["shape"], TargetShape | "vortex"> = {
   vortex: "vortex",
 };
 
-function targetFor(source: Scan, override: CenterOverride | null): BoardTarget | undefined {
-  if (!override) return source.targets[source.chosen] ?? source.targets[0];
-  const found = locateTarget(source.quarters as unknown as Quarter[], override.colour, override.shape);
+function shortQuarter(quarter: Pick<Quarter, "id">): string {
+  return quarter.id.replace(/^([a-z])[a-z]*-/, (_match, initial: string) => initial.toUpperCase());
+}
+
+function sameQuarters(ids: string[], source: Scan): boolean {
+  return ids.length === source.quarters.length && ids.every((id, slot) => id === source.quarters[slot]?.id);
+}
+
+function boardQuarters(source: Scan): Quarter[] {
+  const wanted = quarterIds.length === 4 ? quarterIds : source.quarters.map((q) => q.id);
+  return wanted.map((id) => QUARTERS.find((q) => q.id === id) ?? QUARTERS[0]!);
+}
+
+function choiceOf(symbol: CenterSymbol | null | undefined): SymbolChoice | null {
+  if (!symbol) return null;
+  return symbol.color === "vortex"
+    ? { colour: "any", shape: "vortex" }
+    : { colour: symbol.color, shape: SHAPE_NAME[symbol.shape] };
+}
+
+function targetFor(source: Scan, override: CenterOverride | null, ids = quarterIds): BoardTarget | undefined {
+  const changed = ids.length === 4 && !ids.every((id, slot) => id === source.quarters[slot]?.id);
+  if (!override && !changed) return source.targets[source.chosen] ?? source.targets[0];
+  const quarters = boardQuarters(source);
+  const targets = changed ? boardTargets(quarters) : source.targets;
+  const want = override ?? choiceOf(source.centerSymbol);
+  if (!want) return targets[0];
+  const found = locateTarget(quarters, want.colour, want.shape);
   if (!found) return undefined;
-  return source.targets.find((t) => t.cell.x === found.cell.x && t.cell.y === found.cell.y) ?? found;
+  return targets.find((t) => t.cell.x === found.cell.x && t.cell.y === found.cell.y) ?? found;
 }
 
 function overrideSymbol(base: CenterSymbol | null): CenterSymbol | null {
@@ -852,7 +910,9 @@ resetRobots.addEventListener("click", () => {
 
 function syncTarget(): void {
   if (!scan) return;
-  const marks = scan.targets.map((target) => ({
+  const marks = (
+    quarterIds.length === 4 && !sameQuarters(quarterIds, scan) ? boardTargets(boardQuarters(scan)) : scan.targets
+  ).map((target) => ({
     ...target,
     shape: target.label === "vortex" ? "vortex" : target.label.split(" ")[1],
   }));

@@ -21,6 +21,7 @@
     "doctor": "node src/vision/scripts/doctor.mjs",
     "dedupe": "tsx src/vision/tools/dedupe.ts",
     "robot-eval": "tsx src/vision/tools/robot-eval.ts",
+    "model-eval": "tsx src/vision/tools/model-eval.ts",
     "detect": "tsx src/vision/tools/detect.ts",
     "lint": "oxlint",
     "format": "oxfmt .",

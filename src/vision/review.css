@@ -444,3 +444,12 @@ body.marked-remove #sample-name::after {
 .palette .swatch.active {
   border-color: #0b1017;
 }
+
+.quarters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  font-size: 13px;
+}
