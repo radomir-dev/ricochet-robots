@@ -105,11 +105,22 @@ main.review {
   font-size: 13px;
 }
 
+.state-button::before {
+  content: "✓";
+  width: 1em;
+  margin-right: 4px;
+  text-align: center;
+  visibility: hidden;
+}
+
 .state-button[aria-pressed="true"] {
   background: var(--accent);
   border-color: var(--accent);
   color: #04121c;
-  font-weight: 600;
+}
+
+.state-button[aria-pressed="true"]::before {
+  visibility: visible;
 }
 
 .save-status {
