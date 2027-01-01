@@ -45,14 +45,14 @@ main.review {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  height: 30px;
-  padding: 0 10px;
-  font-size: 13px;
+  height: 38px;
+  padding: 0 14px;
+  font-size: 15px;
   line-height: 1;
 }
 
 .nav .state-button {
-  padding: 0 10px;
+  padding: 0 14px;
 }
 
 .button-group {
@@ -81,28 +81,28 @@ main.review {
 .toggle-stack {
   display: flex;
   flex-direction: column;
-  gap: 1px;
+  gap: 3px;
   line-height: 1;
-  font-size: 12px;
+  font-size: 14px;
 }
 
 .toggle-stack .toggle {
   min-height: 0;
   gap: 4px;
-  line-height: 13px;
-  font-size: 12px;
+  line-height: 16px;
+  font-size: 14px;
 }
 
 .toggle-stack input {
-  width: 13px;
-  height: 13px;
+  width: 16px;
+  height: 16px;
   margin: 0;
 }
 
 .state-button {
   min-height: 0;
   border-radius: 8px;
-  font-size: 13px;
+  font-size: 15px;
 }
 
 .state-button::before {
@@ -576,7 +576,15 @@ body.marked-remove #sample-name::after {
 }
 
 .board-setup .robot-chip {
-  min-height: 26px;
+  min-height: 34px;
+  padding: 0 14px;
+  font-size: 15px;
+}
+
+.board-setup .playback button {
+  width: 52px;
+  min-width: 52px;
+  height: 46px;
 }
 
 .board-setup .playback {
@@ -588,6 +596,7 @@ body.marked-remove #sample-name::after {
   flex-basis: 100%;
   min-height: 0;
   columns: 2;
+  font-size: 16px;
 }
 
 #recognized {
@@ -596,7 +605,7 @@ body.marked-remove #sample-name::after {
 
 .quarter-board {
   display: grid;
-  grid-template-columns: repeat(2, 64px);
+  grid-template-columns: repeat(2, 88px);
   gap: 4px;
 }
 
@@ -606,8 +615,8 @@ body.marked-remove #sample-name::after {
   flex-direction: column;
   align-items: center;
   gap: 2px;
-  padding: 3px;
-  font-size: 10px;
+  padding: 4px;
+  font-size: 12px;
   line-height: 1;
   color: var(--muted);
 }
@@ -628,7 +637,7 @@ body.marked-remove #sample-name::after {
   position: fixed;
   z-index: 20;
   display: grid;
-  grid-template-columns: repeat(4, 72px);
+  grid-template-columns: repeat(4, 96px);
   gap: 6px;
   padding: 8px;
   border: 1px solid var(--line);
