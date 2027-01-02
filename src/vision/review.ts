@@ -653,7 +653,7 @@ function botStatusText(): string {
   if (!isKevin && bot?.compatible === false) return `Unavailable: ${bot.reason ?? "not compatible with this board"}`;
   if (isKevin ? kevinRunning : runningBots.has(selectedBot)) return "Searching…";
   const entry = botEntries.get(selectedBot);
-  if (!entry) return isKevin ? "Waiting for Kevin Cox" : "Click Solve to run";
+  if (!entry) return isKevin ? "Waiting for Kevin Cox" : "";
   return describeEntry(entry);
 }
 
