@@ -5,8 +5,13 @@
   border-radius: 10px;
   overflow: hidden;
   background: transparent;
-  touch-action: none;
+  touch-action: pan-y;
   user-select: none;
+}
+
+.hb-robot,
+.hb-plack {
+  touch-action: none;
 }
 
 .hb-field {
