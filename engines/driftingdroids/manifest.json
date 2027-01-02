@@ -10,5 +10,7 @@
   },
   "author": "smack42",
   "licence": "GPL-3.0",
-  "url": "https://github.com/smack42/DriftingDroids"
+  "url": "https://github.com/smack42/DriftingDroids",
+  "abstract": "Iterative-deepening depth-first search: it looks for a plan of one move, then two, then three, and so on, so the first plan found is a shortest one. Each pass prunes a branch as soon as the target robot is too far from the goal to arrive in the moves left, using a precomputed minimum-moves table, and a compact table of known positions stops it repeating work. Special shortcuts apply when the solution is a single robot's journey.",
+  "summary": "Tries plans of one move, then two, then three, skipping any branch where the target robot can no longer make it in time."
 }

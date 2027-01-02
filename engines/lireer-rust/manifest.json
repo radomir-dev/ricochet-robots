@@ -16,5 +16,7 @@
   },
   "author": "lireer",
   "licence": "none stated",
-  "url": "https://github.com/lireer/ricochet-robot-solver"
+  "url": "https://github.com/lireer/ricochet-robot-solver",
+  "abstract": "A* search in Rust over robot positions. Each position is scored by the moves made so far plus the fewest slides the target robot would need alone, taken from a board of least-move counts computed for the target square. That estimate never overestimates, so the first plan that reaches the target is a shortest one.",
+  "summary": "Always tries the position that looks closest to finishing, judging by how few slides the target robot would need alone."
 }

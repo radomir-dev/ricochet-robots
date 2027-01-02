@@ -13,5 +13,7 @@
   },
   "author": "Kevin Cox",
   "licence": "Apache-2.0",
-  "url": "https://gitlab.com/kevincox/ricochetrobots"
+  "url": "https://gitlab.com/kevincox/ricochetrobots",
+  "abstract": "A* search over every robot arrangement. Each arrangement is scored by the moves made so far plus an estimate of the moves still needed, taken from a table precomputed for the target square. Arrangements wait in a bucket queue indexed by that score, and a visited table keeps the fewest moves found to reach each one. Because the estimate never overestimates, the first plan that reaches the target is a shortest one.",
+  "summary": "Always tries the position that looks closest to finishing, judging by a table of how far each square is from the target."
 }

@@ -16,5 +16,9 @@ export interface Solver {
   readonly version: string;
   /** What it promises to handle; anything outside is skipped before it is asked. */
   readonly capabilities?: Capabilities;
+  /** A paragraph on how the solver searches. */
+  readonly abstract?: string;
+  /** One plain sentence on the same, short enough for a card. */
+  readonly summary?: string;
   solve(puzzle: Puzzle, options?: SolveOptions): Promise<SolveResult>;
 }

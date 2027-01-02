@@ -12,6 +12,8 @@ export interface AdapterManifest {
   author?: string;
   licence?: string;
   url?: string;
+  abstract?: string;
+  summary?: string;
   /** Absolute directory the command runs in, normally the adapter's own folder. */
   dir: string;
 }
@@ -29,6 +31,8 @@ export class SubprocessSolver implements Solver {
   readonly author?: string;
   readonly licence?: string;
   readonly url?: string;
+  readonly abstract?: string;
+  readonly summary?: string;
   private readonly manifest: AdapterManifest;
   private readonly timeoutMs: number;
 
@@ -40,6 +44,8 @@ export class SubprocessSolver implements Solver {
     this.author = manifest.author;
     this.licence = manifest.licence;
     this.url = manifest.url;
+    this.abstract = manifest.abstract;
+    this.summary = manifest.summary;
     this.timeoutMs = timeoutMs;
   }
 

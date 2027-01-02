@@ -15,5 +15,7 @@
   },
   "author": "Kwazinator",
   "licence": "none stated",
-  "url": "https://github.com/Kwazinator/RobotSolver"
+  "url": "https://github.com/Kwazinator/RobotSolver",
+  "abstract": "Iterative-deepening depth-first search in C, the same search core as fogleman's Ricochet, which this project reuses. It tries plans of one move, then two, and so on, so the first plan found is a shortest one. A table of the fewest slides from each square to the target prunes branches where the target robot cannot arrive in time, and a hash set of seen positions avoids repeats.",
+  "summary": "Tries plans of one move, then two, then three, and drops any branch where the target robot is too far from the goal."
 }

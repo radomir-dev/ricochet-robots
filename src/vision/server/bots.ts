@@ -12,6 +12,7 @@ export interface BotInfo {
   author?: string;
   licence?: string;
   url?: string;
+  summary?: string;
   capabilities?: Capabilities;
   compatible?: boolean;
   adapted?: boolean;
@@ -66,11 +67,12 @@ async function loadBots(): Promise<LoadedBots> {
           author: kevin?.author ?? "Kevin Cox",
           licence: kevin?.licence,
           url: kevin?.url,
+          summary: kevin?.summary,
           capabilities: kevin?.capabilities,
         },
       ];
       for (const solver of solvers.values()) {
-        const extra = solver as Solver & { author?: string; licence?: string; url?: string };
+        const extra = solver as Solver & { author?: string; licence?: string; url?: string; summary?: string };
         infos.push({
           id: solver.name,
           name: solver.name,
@@ -78,6 +80,7 @@ async function loadBots(): Promise<LoadedBots> {
           author: extra.author,
           licence: extra.licence,
           url: extra.url,
+          summary: extra.summary,
           capabilities: solver.capabilities,
         });
       }
@@ -118,6 +121,7 @@ function withCompatibility(info: BotInfo, reason: string | undefined, adapted: b
     author: info.author,
     licence: info.licence,
     url: info.url,
+    summary: info.summary,
     capabilities: info.capabilities,
     compatible: reason === undefined,
     adapted,

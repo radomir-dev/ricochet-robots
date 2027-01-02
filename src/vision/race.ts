@@ -42,6 +42,7 @@ interface BotInfo {
   name: string;
   author?: string;
   url?: string;
+  summary?: string;
   compatible?: boolean;
   adapted?: boolean;
   reason?: string;
@@ -182,7 +183,10 @@ function buildCards(racers: Racer[]): void {
     const status = document.createElement("span");
     status.className = "racer-status";
     head.append(name, time);
-    button.append(head, status);
+    const summary = document.createElement("span");
+    summary.className = "racer-summary";
+    summary.textContent = racer.bot.summary ?? "";
+    button.append(head, summary, status);
     button.addEventListener("click", () => selectRacer(racer.bot.id));
     cardsHost.append(button);
     cards.set(racer.bot.id, { button, name, time, status });

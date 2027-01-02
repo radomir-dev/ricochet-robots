@@ -15,5 +15,7 @@
   },
   "author": "Michael Fogleman",
   "licence": "none stated",
-  "url": "https://github.com/fogleman/Ricochet"
+  "url": "https://github.com/fogleman/Ricochet",
+  "abstract": "Iterative-deepening depth-first search in C. It tries every plan of one move, then two, and so on, so the first plan found is a shortest one. A table of the fewest slides from each square to the target cuts off any branch where the target robot is too far away for the moves left, and a hash set of positions already seen at a given remaining depth avoids searching them again.",
+  "summary": "Tries plans of one move, then two, then three, and drops any branch where the target robot is too far from the goal."
 }

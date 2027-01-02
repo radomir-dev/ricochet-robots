@@ -226,6 +226,12 @@ main.race {
   font-variant-numeric: tabular-nums;
 }
 
+.racer-summary {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.35;
+}
+
 .racer-status {
   min-height: 1.3em;
   overflow: hidden;

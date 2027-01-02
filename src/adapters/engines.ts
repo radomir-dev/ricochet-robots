@@ -17,6 +17,8 @@ interface BaseEntry {
   author?: string;
   licence?: string;
   url?: string;
+  abstract?: string;
+  summary?: string;
   /** Absolute directory the adapter lives in. */
   dir: string;
   path: string;
@@ -43,6 +45,8 @@ export async function loadEngines(dir: string = ENGINES_DIR): Promise<Map<string
         author: entry.author,
         licence: entry.licence,
         url: entry.url,
+        abstract: entry.abstract,
+        summary: entry.summary,
         dir: entry.dir,
       }),
     );
@@ -98,6 +102,8 @@ function asManifest(raw: unknown, dir: string, path: string): ManifestEntry {
     author: asText(manifest.author, `${path}: author`),
     licence: asText(manifest.licence, `${path}: licence`),
     url: asText(manifest.url, `${path}: url`),
+    abstract: asText(manifest.abstract, `${path}: abstract`),
+    summary: asText(manifest.summary, `${path}: summary`),
     dir,
     path,
   };

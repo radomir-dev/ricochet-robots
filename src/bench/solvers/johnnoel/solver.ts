@@ -22,6 +22,10 @@ interface Node {
  */
 export class JohnnoelSolver implements Solver {
   readonly name = "johnnoel";
+  readonly abstract =
+    "A* search over robot arrangements, after the johnnoel ricochet-robots-solver. Each arrangement is scored by the moves made so far plus a lower bound from a precomputed table of slides to the target. A position is expanded only the first time it is seen, so a later, shorter route to it is ignored. The plan is usually near-shortest but is not proven to be shortest.";
+  readonly summary =
+    "Always extends the most promising position, guided by a table of how many slides each square needs to reach the target.";
   readonly version = "0.1.0";
   readonly capabilities = { robots: { max: 5 }, mirrors: "none" as const, maxSize: "16x16" };
 
