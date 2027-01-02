@@ -75,6 +75,7 @@ describe("review bots", () => {
       ],
     });
     expect(result.solution?.steps[0]?.robots.black).toEqual({ x: 5, y: 5 });
+    expect(result.timeMs).toBeLessThanOrEqual(result.wallMs ?? Number.POSITIVE_INFINITY);
   });
 
   it("runs a named-target solver once per colour for a vortex target and keeps the shortest", async () => {

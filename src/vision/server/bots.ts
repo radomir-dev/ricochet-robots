@@ -27,6 +27,7 @@ export interface BotSolveResult {
   depth?: number;
   states?: number;
   timeMs?: number;
+  wallMs?: number;
   complete?: boolean;
   adapted?: boolean;
   unsupported?: string;
@@ -203,17 +204,24 @@ export async function solveWithBot(request: SolveRequest, solverId: string): Pro
     let best: { moves: Moves; depth?: number; states?: number } | null = null;
     let complete: boolean | undefined = true;
     let unsupported: string | undefined;
+    let searchMs = 0;
+    let reported = false;
     for (const variant of variants) {
       const result = await solver.solve(variant.puzzle, { timeLimitMs: BOT_TIMEOUT_MS });
       if (result.unsupported) unsupported = result.unsupported;
       if (result.complete === false) complete = false;
+      if (typeof result.timeMs === "number") {
+        searchMs += result.timeMs;
+        reported = true;
+      }
       if (result.moves && (!best || result.moves.length < best.moves.length)) {
         best = { moves: result.moves, depth: result.depth, states: result.states };
       }
     }
-    const timeMs = performance.now() - started;
+    const wallMs = performance.now() - started;
+    const timeMs = reported ? searchMs : wallMs;
     if (!best) {
-      return { solver: solverId, link: null, solution: null, adapted, unsupported, timeMs, complete };
+      return { solver: solverId, link: null, solution: null, adapted, unsupported, timeMs, wallMs, complete };
     }
     const check = replay(puzzle, best.moves);
     if (!check.verdict.legal) {
@@ -226,6 +234,7 @@ export async function solveWithBot(request: SolveRequest, solverId: string): Pro
       depth: best.moves.length,
       states: best.states,
       timeMs,
+      wallMs,
       complete,
       adapted,
     };
