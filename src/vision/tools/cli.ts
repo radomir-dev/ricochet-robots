@@ -17,11 +17,9 @@ import { basename, dirname, extname, join } from "node:path";
 import { parsePuzzle } from "../../core/index.js";
 import sharp from "sharp";
 import { recogniseImage, type ScanResult } from "../server/scan";
-import { parseBoardWithQuarters } from "../cv/boardParser";
-import { detectBoardCorners } from "../cv/corners";
-import { warp } from "../cv/homography";
+import { detectBoardCornerCandidates } from "../cv/corners";
+import { readBoard } from "../cv/readBoard";
 import { QUARTERS, type Quarter } from "../cv/quarters";
-import { rectify } from "../cv/rectify";
 import { solverLink } from "../cv/shareLink";
 import { puzzleOf } from "../browser/puzzle";
 import type { Board } from "../solver/boardState";
@@ -46,8 +44,6 @@ async function recognise(path: string): Promise<Recognised> {
   return recogniseImage(path);
 }
 
-const WORK_SIZE = 800;
-
 async function straighten(path: string): Promise<ImageData | null> {
   const { data, info } = await sharp(path).rotate().ensureAlpha().raw().toBuffer({ resolveWithObject: true });
   const source = {
@@ -56,10 +52,9 @@ async function straighten(path: string): Promise<ImageData | null> {
     data: new Uint8ClampedArray(data),
     colorSpace: "srgb",
   } as ImageData;
-  const quad = detectBoardCorners(source);
-  if (!quad) return null;
-  const warped = warp(source, quad, WORK_SIZE);
-  return rectify(warped, parseBoardWithQuarters(warped).grid);
+  const candidates = detectBoardCornerCandidates(source);
+  if (candidates.length === 0) return null;
+  return readBoard(source, candidates).even;
 }
 
 async function rectifyPhotos(paths: string[], out: string | undefined, format: Format): Promise<number> {

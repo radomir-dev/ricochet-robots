@@ -2,10 +2,8 @@ import "../server/imageData";
 import sharp from "sharp";
 import { readFile, readdir } from "node:fs/promises";
 import path from "node:path";
-import { detectBoardCorners } from "../cv/corners";
-import { parseBoardWithQuarters } from "../cv/boardParser";
-import { rectify } from "../cv/rectify";
-import { warp } from "../cv/homography";
+import { detectBoardCornerCandidates } from "../cv/corners";
+import { readBoard } from "../cv/readBoard";
 import { ROBOT_COLORS, type RobotColor } from "../solver/boardState";
 import { ROOT } from "../server/store";
 
@@ -51,15 +49,13 @@ for (const { dir, file } of wanted) {
   }
 
   const how = quad ? "manual" : "detected";
-  quad ??= detectBoardCorners(image);
-  if (!quad) {
+  const quads = quad ? [quad] : detectBoardCornerCandidates(image);
+  if (quads.length === 0) {
     noCorners += 1;
     console.log(`CROS ${file.padEnd(44)} not found`);
     continue;
   }
-  const warped = warp(image, quad as never, 800);
-  const even = rectify(warped, parseBoardWithQuarters(warped).grid);
-  const parsed = parseBoardWithQuarters(even);
+  const parsed = readBoard(image, quads).parsed;
 
   const robots = ROBOT_COLORS.filter((colour) => parsed.board.robots[colour]);
   const absent = ROBOT_COLORS.filter((colour) => !parsed.board.robots[colour]);

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { detectBoardCorners } from "./corners";
+import { detectBoardCorners, detectBoardCornerCandidates } from "./corners";
 
 function makeSyntheticPhoto(
   width: number,
@@ -62,5 +62,12 @@ describe("detectBoardCorners", () => {
     const data = new Uint8ClampedArray(200 * 200 * 4).fill(180);
     const image = { width: 200, height: 200, data, colorSpace: "srgb" } as ImageData;
     expect(detectBoardCorners(image)).toBeNull();
+    expect(detectBoardCornerCandidates(image)).toEqual([]);
+  });
+
+  it("offers the same first quad from the candidate list", () => {
+    const rect = { x0: 36, y0: 54, x1: 204, y1: 222 };
+    const image = makeSyntheticPhoto(240, 320, 42, rect);
+    expect(detectBoardCornerCandidates(image)[0]).toEqual(detectBoardCorners(image));
   });
 });

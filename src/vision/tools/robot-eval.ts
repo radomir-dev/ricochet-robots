@@ -2,10 +2,8 @@ import "../server/imageData";
 import sharp from "sharp";
 import { readFile, readdir } from "node:fs/promises";
 import path from "node:path";
-import { detectBoardCorners } from "../cv/corners";
-import { warp } from "../cv/homography";
-import { rectify } from "../cv/rectify";
-import { parseBoardWithQuarters } from "../cv/boardParser";
+import { detectBoardCornerCandidates } from "../cv/corners";
+import { readBoard } from "../cv/readBoard";
 import { ROOT } from "../server/store";
 
 const DIRS = [path.join(ROOT, "samples/board-games"), path.join(ROOT, "samples/custom")];
@@ -34,11 +32,9 @@ for (const { dir, file } of files) {
     data: new Uint8ClampedArray(data),
     colorSpace: "srgb",
   } as ImageData;
-  const quad = entry.corners?.length === 4 ? entry.corners : detectBoardCorners(image);
-  if (!quad) continue;
-  const warped = warp(image, quad as never, 800);
-  const even = rectify(warped, parseBoardWithQuarters(warped).grid);
-  const newR = parseBoardWithQuarters(even).board.robots;
+  const quads = entry.corners?.length === 4 ? [entry.corners] : detectBoardCornerCandidates(image);
+  if (quads.length === 0) continue;
+  const newR = readBoard(image, quads).parsed.board.robots;
   checked += 1;
 
   for (const colour of ["red", "yellow", "green", "blue", "black"] as const) {
