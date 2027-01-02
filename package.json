@@ -6,12 +6,12 @@
   "license": "MIT",
   "type": "module",
   "scripts": {
-    "dev": "node src/vision/scripts/dev.mjs",
-    "dev:https": "HTTPS=1 node src/vision/scripts/dev.mjs",
-    "review": "node src/vision/scripts/dev.mjs /review.html",
+    "dev": "npm run dev:dev",
+    "dev:https": "HTTPS=1 node src/vision/scripts/dev.mjs /review",
+    "review": "node src/vision/scripts/dev.mjs /review",
     "api": "tsx src/vision/server/main.ts",
-    "build": "node src/vision/scripts/samples.mjs && vite build",
-    "preview": "vite preview",
+    "build": "node src/vision/scripts/samples.mjs && vite build --config vite.client.config.ts",
+    "preview": "vite preview --config vite.client.config.ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
@@ -27,7 +27,9 @@
     "format": "oxfmt .",
     "format:check": "oxfmt --check .",
     "knip": "knip",
-    "prepare": "lefthook install"
+    "prepare": "lefthook install",
+    "dev:client": "node src/vision/scripts/samples.mjs && vite --config vite.client.config.ts --host",
+    "dev:dev": "node src/vision/scripts/dev.mjs /review"
   },
   "dependencies": {
     "ricochetrobots": "^0.1.1"

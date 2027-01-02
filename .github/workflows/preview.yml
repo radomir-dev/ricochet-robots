@@ -35,8 +35,6 @@ jobs:
           VITE_VERSION: pr-${{ github.event.pull_request.number }}
         run: npm run build
 
-      - run: rm -f dist/review.html
-
       - name: Publish the preview
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

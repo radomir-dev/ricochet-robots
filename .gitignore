@@ -1,6 +1,7 @@
 .slim/
 node_modules
 dist/
+dist-dev/
 results/
 *.log
 *.local

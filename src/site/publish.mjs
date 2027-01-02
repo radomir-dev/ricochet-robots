@@ -40,6 +40,9 @@ if (dist === "-") {
 } else {
   mkdirSync(target, { recursive: true });
   cpSync(dist, target, { recursive: true });
+  for (const stale of ["review.html", "centres.html", "race.html", "table.html", "dev.html"]) {
+    rmSync(join(target, stale), { force: true });
+  }
 }
 writeFileSync(join(work, ".nojekyll"), "");
 git(["add", "--all"], { cwd: work });

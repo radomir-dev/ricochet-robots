@@ -4,7 +4,16 @@ const args = process.argv.slice(2);
 const open = args[0]?.startsWith("/") ? args.shift() : null;
 const port = process.env.VITE_PORT ?? "5183";
 const apiPort = process.env.PORT ?? "5185";
-const viteArgs = ["vite", "--host", "--port", port, "--strictPort", ...(open ? ["--open", open] : [])];
+const viteArgs = [
+  "vite",
+  "--config",
+  "vite.dev.config.ts",
+  "--host",
+  "--port",
+  port,
+  "--strictPort",
+  ...(open ? ["--open", open] : []),
+];
 const viteEnv = { ...process.env, API_TARGET: process.env.API_TARGET ?? `http://localhost:${apiPort}` };
 
 const api = spawn("npx", ["tsx", "src/vision/server/main.ts"], {

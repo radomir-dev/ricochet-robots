@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#0b1017" />
+    <title>Ricochet Robots — Developer</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  </head>
+  <body>
+    <nav class="dev-nav" aria-label="Developer pages">
+      <a href="/review">Board review</a>
+      <a href="/centres">Centre symbols</a>
+      <a href="/race">Solver race</a>
+      <a href="/table">Tournament</a>
+    </nav>
+    <div data-dev-route="review" hidden>
+      <main class="review">
+        <header class="review-head">
+          <div class="title-block">
+            <h1>Board recognition review</h1>
+            <p id="sample-name" class="hint">Loading samples…</p>
+          </div>
+          <div class="nav">
+            <span class="remove-slot">
+              <button id="remove" type="button" title="Delete this example and its photo">Remove</button>
+              <span id="remove-confirm" class="remove-confirm">
+                <button id="remove-yes" type="button" class="remove-icon" title="Delete the photo and its notes">
+                  <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                    <path
+                      d="M5 13l4 4L19 7"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2.5"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    />
+                  </svg>
+                </button>
+                <button id="remove-no" type="button" class="remove-icon" title="Keep it">
+                  <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                    <path
+                      d="M6 6l12 12M18 6L6 18"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2.5"
+                      stroke-linecap="round"
+                    />
+                  </svg>
+                </button>
+              </span>
+            </span>
+            <div class="button-group" role="group" aria-label="Add a photo">
+              <label class="button" for="file-input" title="Upload a photo">Upload</label>
+              <button id="pick-paste" type="button" title="Paste a photo from the clipboard">Paste</button>
+              <button id="pick-link" type="button" title="Load a photo from a link">Link</button>
+              <button id="pick-camera" type="button" title="Take a photo">Camera</button>
+            </div>
+            <input id="file-input" class="visually-hidden" type="file" accept="image/*" />
+            <div class="toggle-stack">
+              <label class="toggle"><input id="show-photo" type="checkbox" checked /> Show photo</label>
+              <label class="toggle"><input id="coords" type="checkbox" /> Coords</label>
+              <label class="toggle"><input id="grid" type="checkbox" /> Grid</label>
+            </div>
+            <button
+              id="verified"
+              class="state-button"
+              type="button"
+              aria-pressed="false"
+              title="Mark this board as verified"
+            >
+              Verified
+            </button>
+            <span id="save-status" class="save-status hint"></span>
+            <span class="pager">
+              <button id="first" class="jump" type="button" title="First photo" aria-label="First photo">«</button>
+              <button id="prev" type="button">← Prev <span id="prev-state" class="prefetch"></span></button>
+              <span id="counter" class="counter">–</span>
+              <button id="next" type="button"><span id="next-state" class="prefetch"></span> Next →</button>
+              <button id="last" class="jump" type="button" title="Last photo" aria-label="Last photo">»</button>
+            </span>
+          </div>
+        </header>
+
+        <section class="compare">
+          <div class="column">
+            <div class="canvas-box">
+              <canvas id="picker" class="photo"></canvas>
+            </div>
+          </div>
+
+          <div class="column">
+            <div class="canvas-box">
+              <div id="flat-html" class="html-board"></div>
+              <div id="board-missing" class="board-missing" hidden>
+                <p>I did not find the corners of the board in this photo.</p>
+                <p class="hint">
+                  Drag the four blue handles onto the board corners on the left, or skip to the next photo.
+                </p>
+              </div>
+              <div id="board-cover" class="canvas-cover" hidden><span class="spinner"></span></div>
+            </div>
+            <div class="board-setup">
+              <div id="robot-tray" class="robot-tray"></div>
+              <div id="quarters" class="quarters" aria-label="Quarters"></div>
+              <section id="playback" class="playback" hidden>
+                <button id="step-reset" class="player-reset" type="button" title="Back to the start"></button>
+                <button id="step-prev" class="player-prev" type="button" title="Previous move"></button>
+                <button id="play" class="player-play" type="button" title="Play the solution"></button>
+                <button id="step-next" class="player-next" type="button" title="Next move"></button>
+                <span class="spinner-slot"><span id="solving" class="spinner" hidden title="Solving"></span></span>
+                <span id="step-label" class="hint player-count">0 / 0</span>
+                <div class="bot-controls">
+                  <select id="bot-select" class="bot-select" aria-label="Solver">
+                    <option value="kevincox">Kevin Cox</option>
+                  </select>
+                </div>
+                <span id="bot-status" class="hint bot-status"></span>
+                <ol id="steps" class="steps player-steps"></ol>
+                <button id="bot-solve" class="bot-solve" type="button" hidden>Solve</button>
+                <p id="credit" class="credit solver-credit" hidden></p>
+              </section>
+            </div>
+            <p id="recognized" class="hint"></p>
+          </div>
+        </section>
+        <div id="recover" class="recover" hidden>
+          <span id="recover-text"></span>
+          <button id="recover-skip" type="button">Next photo</button>
+          <button id="recover-reload" type="button">Reload page</button>
+        </div>
+      </main>
+      <dialog id="camera" class="camera">
+        <video id="camera-video" playsinline muted></video>
+        <div class="camera-actions">
+          <button id="camera-shot" type="button">Take</button>
+          <button id="camera-cancel" type="button">Cancel</button>
+        </div>
+      </dialog>
+    </div>
+    <div data-dev-route="centres" hidden>
+      <main class="centres">
+        <header class="centres-head">
+          <h1>Centre symbols</h1>
+          <span id="progress" class="hint"></span>
+          <a href="/review">Board review →</a>
+        </header>
+        <ol id="rows" class="centre-rows"></ol>
+      </main>
+    </div>
+    <div data-dev-route="race" hidden>
+      <main class="race">
+        <header class="race-head">
+          <div class="race-title">
+            <h1>Solver race</h1>
+            <p id="race-board-label" class="hint">Loading samples…</p>
+          </div>
+          <div class="race-nav">
+            <label for="sample-select" class="hint">Board</label>
+            <select id="sample-select" class="race-sample" aria-label="Board"></select>
+            <a href="/review">Board review →</a>
+          </div>
+        </header>
+        <section class="race-layout">
+          <div class="race-left">
+            <div id="race-board" class="race-board"></div>
+            <div class="race-player-wrap">
+              <section id="race-player" class="playback race-player" hidden>
+                <button class="player-reset" type="button" title="Back to the start"></button>
+                <button class="player-prev" type="button" title="Previous move"></button>
+                <button class="player-play" type="button" title="Play the solution"></button>
+                <button class="player-next" type="button" title="Next move"></button>
+                <span class="hint player-count">0 / 0</span>
+                <ol class="steps player-steps"></ol>
+                <p id="race-player-meta" class="hint race-player-meta"></p>
+                <p id="race-credit" class="credit solver-credit"></p>
+              </section>
+              <p id="race-player-hint" class="hint">Loading board…</p>
+            </div>
+          </div>
+          <div class="race-right">
+            <div class="race-bar">
+              <button id="race-start" class="primary race-start" type="button" disabled>Start</button>
+              <span id="race-progress" class="hint"></span>
+            </div>
+            <p id="race-message" class="hint race-message" hidden></p>
+            <div id="race-cards" class="race-cards" aria-live="polite"></div>
+          </div>
+        </section>
+      </main>
+    </div>
+    <div data-dev-route="table" hidden>
+      <main class="tournament">
+        <header class="tournament-head">
+          <div>
+            <h1>Tournament</h1>
+            <p id="tournament-status" class="hint">Loading…</p>
+          </div>
+          <nav class="tournament-nav">
+            <a href="/race">Solver race →</a>
+            <a href="/review">Board review →</a>
+          </nav>
+        </header>
+
+        <section class="tournament-setup">
+          <div class="t-controls">
+            <label>Games <input id="t-games" type="number" min="1" max="50" value="5" /></label>
+            <label>
+              Robots
+              <select id="t-robots">
+                <option value="5">5</option>
+                <option value="4">4</option>
+              </select>
+            </label>
+            <label class="toggle"><input id="t-mirrors" type="checkbox" /> Mirrors</label>
+            <label class="toggle"><input id="t-vortex" type="checkbox" checked /> Vortex</label>
+          </div>
+          <div class="t-actions">
+            <button id="t-start" class="primary" type="button">Start tournament</button>
+            <button id="t-stop" type="button" disabled>Stop tournament</button>
+          </div>
+        </section>
+
+        <section class="t-card">
+          <div class="t-progress-head">
+            <span id="t-progress-label">Not started</span>
+            <span id="t-progress-count" class="hint"></span>
+          </div>
+          <div class="t-progress-track"><div id="t-progress-bar" class="t-progress-fill"></div></div>
+        </section>
+
+        <section class="t-card">
+          <div class="t-standings-head">
+            <h2>Standings</h2>
+            <div class="t-round-nav">
+              <button id="t-prev" type="button" disabled>◀ Previous</button>
+              <span id="t-viewing" class="t-viewing">Live</span>
+              <button id="t-next" type="button" disabled>Next ▶</button>
+              <button id="t-live" type="button" disabled>Live</button>
+            </div>
+          </div>
+          <table class="t-grid">
+            <thead>
+              <tr>
+                <th></th>
+                <th>#</th>
+                <th>Bot</th>
+                <th>Points</th>
+                <th>Avg win time</th>
+                <th>Winning moves</th>
+                <th>Last moves</th>
+                <th>Last time</th>
+              </tr>
+            </thead>
+            <tbody id="t-standings"></tbody>
+          </table>
+          <p id="t-excluded" class="hint t-excluded" hidden></p>
+        </section>
+      </main>
+    </div>
+    <script type="module" src="/src/vision/dev.ts"></script>
+  </body>
+</html>

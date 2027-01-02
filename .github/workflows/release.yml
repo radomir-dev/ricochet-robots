@@ -106,15 +106,12 @@ jobs:
 
       - run: npm ci
 
-      # Deploy every push, not just a release: the site follows main, and vite.config takes the
+      # Deploy every push, not just a release: the site follows main, and vite.client.config.ts takes the
       # watermark from the newest tag.
       - name: Build the site
         env:
           SITE_BASE: /ricochet-robots/
         run: npm run build
-
-      # The review page is a development tool; it has never been deployed.
-      - run: rm -f dist/review.html
 
       # Publishes the root of gh-pages and leaves preview/ alone.
       - name: Publish to gh-pages

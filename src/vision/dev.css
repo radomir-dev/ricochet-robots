@@ -1,0 +1,23 @@
+.dev-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  padding: 8px 22px;
+  border-bottom: 1px solid var(--line);
+  background: var(--panel);
+  font-size: 13px;
+}
+
+.dev-nav a {
+  color: var(--muted);
+  text-decoration: none;
+}
+
+.dev-nav a:hover,
+.dev-nav a[aria-current="page"] {
+  color: var(--accent);
+}
+
+[data-dev-route][hidden] {
+  display: none !important;
+}
