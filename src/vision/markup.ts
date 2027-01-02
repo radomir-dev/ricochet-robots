@@ -7,6 +7,7 @@ export const VISION_HTML = `
     </a>
   </header>
 
+  <div class="layout">
   <section class="source">
     <div class="pick">
       <label id="camera-button" class="button primary big" for="camera-input" hidden>Take a photo</label>
@@ -53,6 +54,7 @@ export const VISION_HTML = `
       ></a>
     </p>
   </section>
+  </div>
 
   <dialog id="samples-dialog" class="samples-dialog" aria-labelledby="samples-title">
     <header class="samples-head">

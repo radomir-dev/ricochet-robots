@@ -108,7 +108,7 @@ button.primary,
 /* The box is square and settles its size before anything is in it, so a photo, the drawn board
    and the empty state all occupy the same space and nothing below shifts. */
 .photo-box {
-  width: min(100%, 72vh);
+  width: 100%;
   aspect-ratio: 1;
   margin: 12px auto 0;
   display: flex;
@@ -283,7 +283,7 @@ button.primary,
 }
 
 .app {
-  max-width: 720px;
+  max-width: 1200px;
   margin: 0 auto;
   padding: max(12px, env(safe-area-inset-top)) 12px calc(16px + env(safe-area-inset-bottom));
 }
@@ -731,5 +731,105 @@ button.primary,
   .symbol-option[data-shape="vortex"] img {
     width: 36px;
     height: 36px;
+  }
+}
+
+.layout {
+  display: grid;
+  gap: 8px 24px;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas:
+    "source"
+    "tools"
+    "photo"
+    "player"
+    "credit";
+}
+
+.stage {
+  display: contents;
+}
+
+.source {
+  grid-area: source;
+}
+
+.board-tools {
+  grid-area: tools;
+}
+
+.photo-box {
+  grid-area: photo;
+  max-width: min(100%, calc(100dvh - 200px));
+}
+
+.playback {
+  grid-area: player;
+}
+
+.credit {
+  grid-area: credit;
+}
+
+.layout > .source,
+.layout .board-tools + .photo-box {
+  margin-top: 0;
+}
+
+@media (min-width: 900px), (orientation: landscape) and (min-width: 640px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr) minmax(300px, 400px);
+    grid-template-rows: auto auto auto 1fr;
+    grid-template-areas:
+      "photo source"
+      "photo tools"
+      "photo player"
+      "photo credit";
+    align-items: start;
+  }
+
+  .photo-box {
+    position: sticky;
+    top: max(12px, env(safe-area-inset-top));
+    max-width: min(100%, calc(100dvh - 48px));
+    margin: 0;
+  }
+
+  .pick {
+    grid-template-columns: 1fr;
+  }
+
+  .steps,
+  .player-steps {
+    columns: 2;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 500px) {
+  .app-head .app-sub {
+    display: none;
+  }
+
+  .photo-box {
+    max-width: min(100%, calc(100dvh - 64px));
+  }
+
+  .layout {
+    align-items: start;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 500px) {
+  .pick {
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  .pick #camera-button {
+    grid-column: 1 / -1;
+  }
+
+  .button.big {
+    min-height: 44px;
   }
 }
