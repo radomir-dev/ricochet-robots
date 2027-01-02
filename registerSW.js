@@ -1,0 +1,1 @@
+if('serviceWorker' in navigator) {window.addEventListener('load', () => {navigator.serviceWorker.register('/ricochet-robots/sw.js', { scope: '/ricochet-robots/' })})}
