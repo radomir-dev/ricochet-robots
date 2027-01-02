@@ -98,11 +98,14 @@ export async function listBots(request: SolveRequest): Promise<{ bots: BotInfo[]
   }
   return {
     bots: infos.map((info) => {
-      const reason = incompatibility(info.capabilities, puzzle);
-      if (!reason) return withCompatibility(info, undefined, false);
-      return adaptPuzzle(puzzle, info.capabilities)
-        ? withCompatibility(info, undefined, true)
-        : withCompatibility(info, reason, false);
+      const variants = variantsFor(puzzle, info.capabilities);
+      if (variants.length > 0)
+        return withCompatibility(
+          info,
+          undefined,
+          variants.every((entry) => entry.adapted),
+        );
+      return withCompatibility(info, incompatibility(info.capabilities, puzzle), false);
     }),
   };
 }
@@ -140,6 +143,28 @@ function adaptPuzzle(puzzle: Puzzle, capabilities: Capabilities | undefined): Pu
   return incompatibility(capabilities, adapted) === undefined ? adapted : undefined;
 }
 
+interface Variant {
+  puzzle: Puzzle;
+  adapted: boolean;
+}
+
+function variantsFor(puzzle: Puzzle, capabilities: Capabilities | undefined): Variant[] {
+  const needsColour = capabilities?.anyTarget === false && puzzle.target.robot === null;
+  const bases = needsColour
+    ? (Object.keys(puzzle.robots) as RobotColor[]).map((robot) => ({ ...puzzle, target: { ...puzzle.target, robot } }))
+    : [puzzle];
+  const variants: Variant[] = [];
+  for (const base of bases) {
+    if (incompatibility(capabilities, base) === undefined) {
+      variants.push({ puzzle: base, adapted: false });
+      continue;
+    }
+    const fenced = adaptPuzzle(base, capabilities);
+    if (fenced) variants.push({ puzzle: fenced, adapted: true });
+  }
+  return variants;
+}
+
 function puzzleFrom(request: SolveRequest): Puzzle {
   const parsed = parseBoardRequest(request);
   return parsePuzzle(
@@ -164,47 +189,40 @@ export async function solveWithBot(request: SolveRequest, solverId: string): Pro
     };
   }
 
-  let solverPuzzle = puzzle;
-  let adapted = false;
+  const variants = variantsFor(puzzle, solver.capabilities);
   const reason = incompatibility(solver.capabilities, puzzle);
-  if (reason) {
-    const candidate = adaptPuzzle(puzzle, solver.capabilities);
-    if (!candidate) return { solver: solverId, link: null, solution: null, unsupported: reason };
-    solverPuzzle = candidate;
-    adapted = true;
-  }
+  if (variants.length === 0) return { solver: solverId, link: null, solution: null, unsupported: reason };
 
+  const adapted = variants.every((entry) => entry.adapted);
   try {
     const started = performance.now();
-    const result = await solver.solve(solverPuzzle, { timeLimitMs: BOT_TIMEOUT_MS });
-    const elapsed = performance.now() - started;
-    if (result.unsupported) {
-      return { solver: solverId, link: null, solution: null, adapted, unsupported: result.unsupported };
+    let best: { moves: Moves; depth?: number; states?: number } | null = null;
+    let complete: boolean | undefined = true;
+    let unsupported: string | undefined;
+    for (const variant of variants) {
+      const result = await solver.solve(variant.puzzle, { timeLimitMs: BOT_TIMEOUT_MS });
+      if (result.unsupported) unsupported = result.unsupported;
+      if (result.complete === false) complete = false;
+      if (result.moves && (!best || result.moves.length < best.moves.length)) {
+        best = { moves: result.moves, depth: result.depth, states: result.states };
+      }
     }
-    if (!result.moves) {
-      return {
-        solver: solverId,
-        link: null,
-        solution: null,
-        adapted,
-        depth: result.depth,
-        states: result.states,
-        timeMs: result.timeMs ?? elapsed,
-        complete: result.complete,
-      };
+    const timeMs = performance.now() - started;
+    if (!best) {
+      return { solver: solverId, link: null, solution: null, adapted, unsupported, timeMs, complete };
     }
-    const check = replay(puzzle, result.moves);
+    const check = replay(puzzle, best.moves);
     if (!check.verdict.legal) {
       return { solver: solverId, link: null, solution: null, adapted, error: `Illegal plan: ${check.verdict.reason}` };
     }
     return {
       solver: solverId,
       link: null,
-      solution: solutionOf(puzzle, result.moves),
-      depth: result.depth,
-      states: result.states,
-      timeMs: result.timeMs ?? elapsed,
-      complete: result.complete,
+      solution: solutionOf(puzzle, best.moves),
+      depth: best.moves.length,
+      states: best.states,
+      timeMs,
+      complete,
       adapted,
     };
   } catch (error) {
@@ -217,7 +235,9 @@ export async function solveWithBot(request: SolveRequest, solverId: string): Pro
   }
 }
 
-function solutionOf(puzzle: Puzzle, moves: NonNullable<Awaited<ReturnType<Solver["solve"]>>["moves"]>) {
+type Moves = NonNullable<Awaited<ReturnType<Solver["solve"]>>["moves"]>;
+
+function solutionOf(puzzle: Puzzle, moves: Moves) {
   let robots: Robots = { ...puzzle.robots };
   const steps: Step[] = moves.map((move) => {
     const from = robots[move.robot];

@@ -76,4 +76,17 @@ describe("review bots", () => {
     });
     expect(result.solution?.steps[0]?.robots.black).toEqual({ x: 5, y: 5 });
   });
+
+  it("runs a named-target solver once per colour for a vortex target and keeps the shortest", async () => {
+    const vortex = {
+      ...request(PLAIN_QUARTERS, true),
+      target: { cell: { x: 1, y: 0 }, colour: "any", label: "vortex" },
+    } as SolveRequest;
+    const bots = await listBots(vortex);
+    expect(bots.bots.find((bot) => bot.id === "fogleman")?.compatible).toBe(true);
+
+    const result = await solveWithBot(vortex, "fogleman");
+    expect(result.error).toBeUndefined();
+    expect(result.solution?.moves).toBe(1);
+  });
 });
