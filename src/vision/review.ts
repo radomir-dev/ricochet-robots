@@ -185,6 +185,7 @@ interface BotEntry {
   states?: number;
   timeMs?: number;
   complete?: boolean;
+  adapted?: boolean;
   unsupported?: string;
   error?: string;
 }
@@ -665,7 +666,8 @@ function describeEntry(entry: BotEntry): string {
     return entry.depth === -1 && entry.complete === false ? "No solution within the limit" : "No solution";
   }
   const moves = entry.depth ?? entry.solution.moves ?? entry.solution.steps?.length ?? 0;
-  return `${moves} move${moves === 1 ? "" : "s"}${entry.complete === false ? " (not proven optimal)" : ""}`;
+  const suffix = entry.complete === false ? " (not proven optimal)" : "";
+  return `${moves} move${moves === 1 ? "" : "s"}${suffix}${entry.adapted ? " · black robot stays put" : ""}`;
 }
 
 function renderActiveSolution(): void {

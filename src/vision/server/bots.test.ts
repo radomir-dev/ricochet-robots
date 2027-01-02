@@ -5,7 +5,7 @@ import type { SolveRequest } from "./boardRequest";
 const WALL_ALL = 0xffff;
 const PLAIN_QUARTERS = ["red-1", "green-1", "yellow-1", "blue-1"];
 
-function request(quarterIds: string[] = PLAIN_QUARTERS): SolveRequest {
+function request(quarterIds: string[] = PLAIN_QUARTERS, fiveRobots = false): SolveRequest {
   const hWalls = Array.from({ length: 17 }, () => 0);
   const vWalls = Array.from({ length: 17 }, () => 0);
   hWalls[0] = WALL_ALL;
@@ -17,7 +17,13 @@ function request(quarterIds: string[] = PLAIN_QUARTERS): SolveRequest {
     board: {
       hWalls,
       vWalls,
-      robots: { red: { x: 0, y: 0 }, yellow: null, green: null, blue: null, black: null },
+      robots: {
+        red: { x: 0, y: 0 },
+        yellow: fiveRobots ? { x: 15, y: 15 } : null,
+        green: fiveRobots ? { x: 14, y: 14 } : null,
+        blue: fiveRobots ? { x: 13, y: 13 } : null,
+        black: fiveRobots ? { x: 5, y: 5 } : null,
+      },
     },
     quarters: quarterIds.map((id) => ({ id, color: id.split("-")[0] })),
     target: { cell: { x: 1, y: 0 }, colour: "red", label: "red target" },
@@ -46,5 +52,27 @@ describe("review bots", () => {
     expect(byId.get("naive-bfs")?.compatible).toBe(true);
     expect(byId.get("johnnoel")?.compatible).toBe(false);
     expect(byId.get("johnnoel")?.reason).toContain("mirrors");
+  });
+
+  it("lets four-robot solvers handle five robots by fencing the black one in", async () => {
+    const five = request(PLAIN_QUARTERS, true);
+    const bots = await listBots(five);
+    const byId = new Map(bots.bots.map((bot) => [bot.id, bot]));
+    expect(byId.get("fogleman")).toMatchObject({ compatible: true, adapted: true });
+    expect(byId.get("johnnoel")).toMatchObject({ compatible: true, adapted: false });
+
+    const result = await solveWithBot(five, "fogleman");
+    expect(result.adapted).toBe(true);
+    expect(result.error).toBeUndefined();
+    expect(result.solution?.moves).toBe(1);
+    expect(result.solution?.steps[0]).toMatchObject({
+      robot: 1,
+      direction: "E",
+      path: [
+        { x: 0, y: 0 },
+        { x: 1, y: 0 },
+      ],
+    });
+    expect(result.solution?.steps[0]?.robots.black).toEqual({ x: 5, y: 5 });
   });
 });

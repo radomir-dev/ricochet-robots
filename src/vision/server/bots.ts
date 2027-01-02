@@ -14,6 +14,7 @@ export interface BotInfo {
   url?: string;
   capabilities?: Capabilities;
   compatible?: boolean;
+  adapted?: boolean;
   reason?: string;
 }
 
@@ -26,6 +27,7 @@ export interface BotSolveResult {
   states?: number;
   timeMs?: number;
   complete?: boolean;
+  adapted?: boolean;
   unsupported?: string;
   error?: string;
 }
@@ -92,14 +94,20 @@ export async function listBots(request: SolveRequest): Promise<{ bots: BotInfo[]
     puzzle = puzzleFrom(request);
   } catch (error) {
     const reason = error instanceof Error ? error.message : String(error);
-    return { bots: infos.map((info) => withCompatibility(info, reason)), error: reason };
+    return { bots: infos.map((info) => withCompatibility(info, reason, false)), error: reason };
   }
   return {
-    bots: infos.map((info) => withCompatibility(info, incompatibility(info.capabilities, puzzle))),
+    bots: infos.map((info) => {
+      const reason = incompatibility(info.capabilities, puzzle);
+      if (!reason) return withCompatibility(info, undefined, false);
+      return adaptPuzzle(puzzle, info.capabilities)
+        ? withCompatibility(info, undefined, true)
+        : withCompatibility(info, reason, false);
+    }),
   };
 }
 
-function withCompatibility(info: BotInfo, reason: string | undefined): BotInfo {
+function withCompatibility(info: BotInfo, reason: string | undefined, adapted: boolean): BotInfo {
   return {
     id: info.id,
     name: info.name,
@@ -109,8 +117,27 @@ function withCompatibility(info: BotInfo, reason: string | undefined): BotInfo {
     url: info.url,
     capabilities: info.capabilities,
     compatible: reason === undefined,
+    adapted,
     reason,
   };
+}
+
+function adaptPuzzle(puzzle: Puzzle, capabilities: Capabilities | undefined): Puzzle | undefined {
+  const black = puzzle.robots.black;
+  if (!black || puzzle.target.robot === "black") return undefined;
+  const robots: Robots = { ...puzzle.robots };
+  delete robots.black;
+  if (Object.keys(robots).length === 0) return undefined;
+
+  // Fence the black robot's cell so the four-robot solver sees the same barrier other robots do.
+  const hWalls = [...puzzle.hWalls];
+  const vWalls = [...puzzle.vWalls];
+  hWalls[black.y] |= 1 << black.x;
+  hWalls[black.y + 1] |= 1 << black.x;
+  vWalls[black.x] |= 1 << black.y;
+  vWalls[black.x + 1] |= 1 << black.y;
+  const adapted: Puzzle = { ...puzzle, hWalls, vWalls, robots };
+  return incompatibility(capabilities, adapted) === undefined ? adapted : undefined;
 }
 
 function puzzleFrom(request: SolveRequest): Puzzle {
@@ -137,19 +164,27 @@ export async function solveWithBot(request: SolveRequest, solverId: string): Pro
     };
   }
 
+  let solverPuzzle = puzzle;
+  let adapted = false;
   const reason = incompatibility(solver.capabilities, puzzle);
-  if (reason) return { solver: solverId, link: null, solution: null, unsupported: reason };
+  if (reason) {
+    const candidate = adaptPuzzle(puzzle, solver.capabilities);
+    if (!candidate) return { solver: solverId, link: null, solution: null, unsupported: reason };
+    solverPuzzle = candidate;
+    adapted = true;
+  }
 
   try {
-    const result = await solver.solve(puzzle, { timeLimitMs: BOT_TIMEOUT_MS });
+    const result = await solver.solve(solverPuzzle, { timeLimitMs: BOT_TIMEOUT_MS });
     if (result.unsupported) {
-      return { solver: solverId, link: null, solution: null, unsupported: result.unsupported };
+      return { solver: solverId, link: null, solution: null, adapted, unsupported: result.unsupported };
     }
     if (!result.moves) {
       return {
         solver: solverId,
         link: null,
         solution: null,
+        adapted,
         depth: result.depth,
         states: result.states,
         timeMs: result.timeMs,
@@ -158,7 +193,7 @@ export async function solveWithBot(request: SolveRequest, solverId: string): Pro
     }
     const check = replay(puzzle, result.moves);
     if (!check.verdict.legal) {
-      return { solver: solverId, link: null, solution: null, error: `Illegal plan: ${check.verdict.reason}` };
+      return { solver: solverId, link: null, solution: null, adapted, error: `Illegal plan: ${check.verdict.reason}` };
     }
     return {
       solver: solverId,
@@ -168,6 +203,7 @@ export async function solveWithBot(request: SolveRequest, solverId: string): Pro
       states: result.states,
       timeMs: result.timeMs,
       complete: result.complete,
+      adapted,
     };
   } catch (error) {
     return {
