@@ -833,3 +833,27 @@ button.primary,
     min-height: 44px;
   }
 }
+
+@media (orientation: portrait) and (max-width: 640px) {
+  .status {
+    min-height: 1.5em;
+    margin-top: 8px;
+  }
+
+  .playback {
+    margin-top: 8px;
+  }
+
+  .steps,
+  .player-steps {
+    min-height: 84px;
+  }
+
+  .credit {
+    margin-top: 8px;
+  }
+
+  .app-foot {
+    margin-top: 12px;
+  }
+}
