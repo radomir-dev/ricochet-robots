@@ -7,6 +7,7 @@ import path from "node:path";
 import { scanImage } from "./scan";
 import { solveBoard, type SolveRequest } from "./solve";
 import { listBots } from "./bots";
+import { startTournament, tournamentStatus } from "./tournament";
 import { ROOT, deleteSample, imageFile, isImageName, listSamples, readNotes, saveUpload, writeNote } from "./store";
 
 const PORT = Number(process.env.PORT ?? 5175);
@@ -40,6 +41,8 @@ const ROUTES: Route[] = [
   { path: "/api/scan", method: "POST", run: scan },
   { path: "/api/solve", method: "POST", run: solve },
   { path: "/api/bots", method: "POST", run: bots },
+  { path: "/api/tournament/status", method: "GET", run: async (_req, res) => json(res, tournamentStatus()) },
+  { path: "/api/tournament/start", method: "POST", run: startTour },
 ];
 
 async function handle(req: Req, res: Res): Promise<void> {
@@ -77,6 +80,18 @@ async function solve(req: import("node:http").IncomingMessage, res: import("node
 async function bots(req: import("node:http").IncomingMessage, res: import("node:http").ServerResponse): Promise<void> {
   const body = JSON.parse(await text(req, MAX_JSON)) as SolveRequest;
   json(res, await listBots(body));
+}
+
+async function startTour(
+  req: import("node:http").IncomingMessage,
+  res: import("node:http").ServerResponse,
+): Promise<void> {
+  try {
+    const body = JSON.parse(await text(req, MAX_JSON)) as Record<string, unknown>;
+    json(res, startTournament(body));
+  } catch (error) {
+    fail(res, 400, error instanceof Error ? error.message : String(error));
+  }
 }
 
 async function saveNote(

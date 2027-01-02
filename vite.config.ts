@@ -68,6 +68,7 @@ export default defineConfig(({ command }) => {
           review: "review.html",
           centres: "centres.html",
           race: "race.html",
+          table: "table.html",
         },
       },
     },

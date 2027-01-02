@@ -67,7 +67,8 @@ async function loadSolver(): Promise<void> {
 }
 
 export async function solveBoard(request: SolveRequest): Promise<unknown> {
-  if (request.solver && request.solver !== "kevincox") return solveWithBot(request, request.solver);
+  if (request.solver && request.solver !== "kevincox")
+    return solveWithBot(request, request.solver, request.timeLimitMs);
   await loadSolver();
   const { board, quarters, targets, chosen } = parseBoardRequest(request);
   const link = solverLink(board, quarters, chosen);

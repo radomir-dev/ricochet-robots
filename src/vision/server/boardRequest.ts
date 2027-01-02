@@ -7,6 +7,7 @@ export interface SolveRequest {
   quarters: Array<{ id: string; color?: string }>;
   target?: unknown;
   solver?: string;
+  timeLimitMs?: number;
 }
 
 export interface ParsedRequest {

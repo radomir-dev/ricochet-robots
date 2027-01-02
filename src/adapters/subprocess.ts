@@ -65,10 +65,11 @@ export class SubprocessSolver implements Solver {
         settle();
       };
 
+      const limit = Math.min(this.timeoutMs, options.timeLimitMs ?? this.timeoutMs);
       timer = setTimeout(() => {
         child.kill("SIGKILL");
-        finish(() => reject(new Error(`${this.name}: no answer within ${this.timeoutMs} ms`)));
-      }, this.timeoutMs);
+        finish(() => reject(new Error(`${this.name}: no answer within ${limit} ms`)));
+      }, limit);
 
       child.stdout.setEncoding("utf8").on("data", (chunk: string) => (stdout += chunk));
       child.stderr.setEncoding("utf8").on("data", (chunk: string) => (stderr += chunk));

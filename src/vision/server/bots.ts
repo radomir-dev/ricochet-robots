@@ -177,7 +177,11 @@ function puzzleFrom(request: SolveRequest): Puzzle {
   );
 }
 
-export async function solveWithBot(request: SolveRequest, solverId: string): Promise<BotSolveResult> {
+export async function solveWithBot(
+  request: SolveRequest,
+  solverId: string,
+  timeoutMs = BOT_TIMEOUT_MS,
+): Promise<BotSolveResult> {
   const { solvers } = await loadBots();
   const solver = solvers.get(solverId);
   if (!solver) return { solver: solverId, link: null, solution: null, error: `Unknown solver: ${solverId}` };
@@ -201,13 +205,19 @@ export async function solveWithBot(request: SolveRequest, solverId: string): Pro
   const adapted = variants.every((entry) => entry.adapted);
   try {
     const started = performance.now();
+    const deadline = started + timeoutMs;
     let best: { moves: Moves; depth?: number; states?: number } | null = null;
     let complete: boolean | undefined = true;
     let unsupported: string | undefined;
     let searchMs = 0;
     let reported = false;
     for (const variant of variants) {
-      const result = await solver.solve(variant.puzzle, { timeLimitMs: BOT_TIMEOUT_MS });
+      const remaining = deadline - performance.now();
+      if (remaining <= 0) {
+        complete = false;
+        break;
+      }
+      const result = await solver.solve(variant.puzzle, { timeLimitMs: Math.floor(remaining) });
       if (result.unsupported) unsupported = result.unsupported;
       if (result.complete === false) complete = false;
       if (typeof result.timeMs === "number") {

@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#0b1017" />
+    <title>Ricochet Robots — Tournament</title>
+    <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+  </head>
+  <body>
+    <main class="tournament">
+      <header class="tournament-head">
+        <div>
+          <h1>Tournament</h1>
+          <p id="tournament-status" class="hint">Loading…</p>
+        </div>
+        <nav class="tournament-nav">
+          <a href="./race.html">Solver race →</a>
+          <a href="./review.html">Board review →</a>
+        </nav>
+      </header>
+
+      <section class="tournament-setup">
+        <label>Games <input id="t-games" type="number" min="1" max="50" value="5" /></label>
+        <label>
+          Robots
+          <select id="t-robots">
+            <option value="5">5</option>
+            <option value="4">4</option>
+          </select>
+        </label>
+        <label class="toggle"><input id="t-mirrors" type="checkbox" /> Mirrors</label>
+        <label class="toggle"><input id="t-vortex" type="checkbox" checked /> Vortex</label>
+        <label>
+          After first solution
+          <select id="t-timer">
+            <option value="5">5 s</option>
+            <option value="10" selected>10 s</option>
+            <option value="20">20 s</option>
+          </select>
+        </label>
+        <button id="t-start" class="primary" type="button">Start tournament</button>
+      </section>
+
+      <section class="t-card">
+        <div class="t-progress-head">
+          <span id="t-progress-label">Not started</span>
+          <span id="t-progress-count" class="hint"></span>
+        </div>
+        <div class="t-progress-track"><div id="t-progress-bar" class="t-progress-fill"></div></div>
+      </section>
+
+      <section class="t-card">
+        <h2>Standings</h2>
+        <table class="t-grid">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Bot</th>
+              <th>Points</th>
+              <th>Avg win time</th>
+              <th>Winning moves</th>
+            </tr>
+          </thead>
+          <tbody id="t-standings"></tbody>
+        </table>
+        <p id="t-excluded" class="hint t-excluded" hidden></p>
+      </section>
+
+      <section class="t-card">
+        <h2>Last round</h2>
+        <p id="t-round-summary" class="hint">No round yet.</p>
+        <div id="t-round-results" class="t-results"></div>
+      </section>
+
+      <section class="t-card">
+        <h2>Games</h2>
+        <ol id="t-games" class="t-games"></ol>
+      </section>
+    </main>
+    <script type="module" src="/src/vision/table.ts"></script>
+  </body>
+</html>
