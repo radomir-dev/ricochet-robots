@@ -103,16 +103,15 @@
               <button id="step-next" class="player-next" type="button" title="Next move"></button>
               <span class="spinner-slot"><span id="solving" class="spinner" hidden title="Solving"></span></span>
               <span id="step-label" class="hint player-count">0 / 0</span>
+              <div class="bot-controls">
+                <select id="bot-select" class="bot-select" aria-label="Solver">
+                  <option value="kevincox">Kevin Cox</option>
+                </select>
+                <button id="bot-solve" class="bot-solve" type="button" hidden>Solve</button>
+              </div>
+              <span id="bot-status" class="hint bot-status"></span>
               <ol id="steps" class="steps player-steps"></ol>
-              <p id="credit" class="credit solver-credit" hidden>
-                Solution found with the algorithm by
-                <a href="https://kevincox.ca/" target="_blank" rel="noopener">Kevin Cox</a>. Check his solver
-                <a id="solver-link" href="#" target="_blank" rel="noopener"
-                  >for this board<svg class="external" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-                    <path d="M14 4h6v6M20 4l-8 8" />
-                    <path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" /></svg
-                ></a>
-              </p>
+              <p id="credit" class="credit solver-credit" hidden></p>
             </section>
           </div>
           <p id="recognized" class="hint"></p>

@@ -6,6 +6,7 @@ import { createServer } from "node:http";
 import path from "node:path";
 import { scanImage } from "./scan";
 import { solveBoard, type SolveRequest } from "./solve";
+import { listBots } from "./bots";
 import { ROOT, deleteSample, imageFile, isImageName, listSamples, readNotes, saveUpload, writeNote } from "./store";
 
 const PORT = Number(process.env.PORT ?? 5175);
@@ -38,6 +39,7 @@ const ROUTES: Route[] = [
   { path: "/api/sample/delete", method: "POST", run: removeSample },
   { path: "/api/scan", method: "POST", run: scan },
   { path: "/api/solve", method: "POST", run: solve },
+  { path: "/api/bots", method: "POST", run: bots },
 ];
 
 async function handle(req: Req, res: Res): Promise<void> {
@@ -70,6 +72,11 @@ async function scan(req: import("node:http").IncomingMessage, res: import("node:
 async function solve(req: import("node:http").IncomingMessage, res: import("node:http").ServerResponse): Promise<void> {
   const body = JSON.parse(await text(req, MAX_JSON)) as SolveRequest;
   json(res, await solveBoard(body));
+}
+
+async function bots(req: import("node:http").IncomingMessage, res: import("node:http").ServerResponse): Promise<void> {
+  const body = JSON.parse(await text(req, MAX_JSON)) as SolveRequest;
+  json(res, await listBots(body));
 }
 
 async function saveNote(

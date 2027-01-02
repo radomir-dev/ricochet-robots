@@ -77,8 +77,10 @@ const removeNo = required<HTMLButtonElement>("#remove-no");
 const verifiedButton = required<HTMLButtonElement>("#verified");
 const coordsInput = required<HTMLInputElement>("#coords");
 const gridInput = required<HTMLInputElement>("#grid");
-const solverAnchor = required<HTMLAnchorElement>("#solver-link");
 const credit = required<HTMLParagraphElement>("#credit");
+const botSelect = required<HTMLSelectElement>("#bot-select");
+const botSolveButton = required<HTMLButtonElement>("#bot-solve");
+const botStatus = required<HTMLSpanElement>("#bot-status");
 const fileInput = required<HTMLInputElement>("#file-input");
 const pickPasteButton = required<HTMLButtonElement>("#pick-paste");
 const pickLinkButton = required<HTMLButtonElement>("#pick-link");
@@ -164,6 +166,40 @@ let saveTimer = 0;
 let loadToken = 0;
 let manualCorners = false;
 
+interface BotOption {
+  id: string;
+  name: string;
+  version?: string;
+  author?: string;
+  licence?: string;
+  url?: string;
+  compatible?: boolean;
+  reason?: string;
+}
+
+interface BotEntry {
+  link?: string | null;
+  solution?: Solution | null;
+  missing?: boolean;
+  depth?: number;
+  states?: number;
+  timeMs?: number;
+  complete?: boolean;
+  unsupported?: string;
+  error?: string;
+}
+
+let bots: BotOption[] = [];
+let selectedBot = "kevincox";
+let botsKey = "";
+let botsLoadingKey = "";
+let botsToken = 0;
+let activeBoardKey = "";
+let kevinRunning = false;
+let resolveToken = 0;
+const runningBots = new Set<string>();
+const botEntries = new Map<string, BotEntry>();
+
 function required<T extends Element>(selector: string): T {
   const element = document.querySelector<T>(selector);
   if (!element) throw new Error(`${selector} is missing from the page`);
@@ -229,11 +265,24 @@ function show(index: number): void {
   player.setSolution(null);
   playback.hidden = true;
   credit.hidden = true;
+  solving.hidden = true;
+  playback.classList.remove("solving");
   scan = null;
   robots = emptyRobots();
+  selectedBot = "kevincox";
+  bots = [];
+  botsKey = "";
+  botsLoadingKey = "";
+  activeBoardKey = "";
+  kevinRunning = false;
+  runningBots.clear();
+  botEntries.clear();
+  resolveToken++;
+  renderBotSelect();
+  botStatus.textContent = "";
+  botSolveButton.hidden = true;
   armedColour = null;
   renderTray();
-  setSolving(true);
 
   const token = ++loadToken;
   const corners = entry?.corners ?? null;
@@ -258,7 +307,8 @@ function show(index: number): void {
       if (token !== loadToken) return;
       nameLabel.textContent = `${sample.file} — photo is missing`;
       recognizedLabel.textContent = "This photo is no longer on disk.";
-      setSolving(false);
+      solving.hidden = true;
+      playback.classList.remove("solving");
       boardCover.hidden = true;
       showRecovery(`${sample.file} could not be loaded.`);
     });
@@ -306,12 +356,56 @@ async function loadScan(file: string, corners: Point[] | null): Promise<Scan> {
   return result;
 }
 
+function requestedQuarters(source: Scan, ids = quarterIds): Array<{ id: string; color: string }> {
+  if (ids.length !== 4) return source.quarters;
+  return ids.map((id) => {
+    const known = QUARTERS.find((quarter) => quarter.id === id) ?? QUARTERS[0]!;
+    return { id: known.id, color: known.color };
+  });
+}
+
+function solveBody(
+  source: Scan,
+  positions: Board["robots"],
+  target: Scan["targets"][number],
+  solver?: string,
+): Record<string, unknown> {
+  return {
+    board: {
+      hWalls: source.board.hWalls,
+      vWalls: source.board.vWalls,
+      robots: positions,
+    },
+    quarters: requestedQuarters(source),
+    target,
+    ...(solver ? { solver } : {}),
+  };
+}
+
+function stateKey(source: Scan, positions: Board["robots"], target: Scan["targets"][number]): string {
+  return JSON.stringify({
+    h: source.board.hWalls,
+    v: source.board.vWalls,
+    robots: positions,
+    quarters: requestedQuarters(source).map((quarter) => quarter.id),
+    target,
+  });
+}
+
 async function solveCached(
   source: Scan,
   positions: Board["robots"],
   target: Scan["targets"][number],
+  quarters?: Array<{ id: string; color: string }>,
 ): Promise<SolveResult> {
-  const key = JSON.stringify({ robots: positions, target, quarters: source.quarters.map((quarter) => quarter.id) });
+  const quarterList = quarters ?? requestedQuarters(source);
+  const key = JSON.stringify({
+    h: source.board.hWalls,
+    v: source.board.vWalls,
+    robots: positions,
+    target,
+    quarters: quarterList.map((quarter) => quarter.id),
+  });
   const cached = solveCache.get(key);
   if (cached) return cached;
 
@@ -321,7 +415,7 @@ async function solveCached(
       vWalls: source.board.vWalls,
       robots: positions,
     },
-    quarters: source.quarters,
+    quarters: quarterList,
     target,
   });
   solveCache.set(key, result);
@@ -350,7 +444,8 @@ async function rescan(corners?: Point[] | null): Promise<void> {
     await paint();
   } catch (error) {
     recognizedLabel.textContent = `Recognition failed: ${String(error)}`;
-    setSolving(false);
+    solving.hidden = true;
+    playback.classList.remove("solving");
     boardCover.hidden = true;
     showRecovery(`Recognition failed: ${String(error)}`);
   }
@@ -364,13 +459,19 @@ async function paint(): Promise<void> {
   htmlBoardRoot.hidden = lost;
   if (lost) {
     recognizedLabel.textContent = "No board found in this photo — drag the corner handles to its edges.";
+    resolveToken++;
+    kevinRunning = false;
+    runningBots.clear();
+    botEntries.clear();
     player.setSolution(null);
     playback.hidden = true;
     credit.hidden = true;
-    setSolving(false);
+    solving.hidden = true;
+    playback.classList.remove("solving");
     boardCover.hidden = true;
     return;
   }
+  playback.hidden = false;
   const board: Board = {
     hWalls: Uint16Array.from(scan.board.hWalls),
     vWalls: Uint16Array.from(scan.board.vWalls),
@@ -396,7 +497,6 @@ async function paint(): Promise<void> {
   recognizedLabel.textContent = `${robotCount(board)}/5 robots · center: ${symbolLabel} · quarters: ${labels}${warning}${hint}`;
 
   await resolve();
-  setSolving(false);
   boardCover.hidden = true;
   hideRecovery();
   renderTray();
@@ -462,7 +562,7 @@ async function warm(file: string): Promise<void> {
     const positions = saved ? { ...cached.board.robots, ...saved } : cached.board.robots;
     const savedQuarters = notes[file]?.quarters ?? [];
     const target = targetFor(cached, notes[file]?.center ?? null, savedQuarters);
-    if (target) await solveCached(cached, positions, target);
+    if (target) await solveCached(cached, positions, target, requestedQuarters(cached, savedQuarters));
     prefetchState.set(key, "ready");
   } catch {
     prefetchState.delete(key);
@@ -470,23 +570,217 @@ async function warm(file: string): Promise<void> {
   updatePrefetch();
 }
 
-async function resolve(): Promise<void> {
-  if (!scan) return;
-  const target = targetFor(scan, centerOverride);
-  if (!target) return;
-  setSolving(true);
+function currentBot(): BotOption | undefined {
+  const found = bots.find((bot) => bot.id === selectedBot);
+  if (found) return found;
+  return selectedBot === "kevincox" ? { id: "kevincox", name: "Kevin Cox", compatible: true } : undefined;
+}
+
+function renderBotSelect(): void {
+  const options = bots.length ? bots : [{ id: "kevincox", name: "Kevin Cox", compatible: true }];
+  botSelect.replaceChildren();
+  for (const bot of options) {
+    const option = document.createElement("option");
+    option.value = bot.id;
+    option.textContent = bot.id === "kevincox" ? "Kevin Cox" : bot.name;
+    if (bot.reason) option.title = bot.reason;
+    botSelect.append(option);
+  }
+  if (!options.some((bot) => bot.id === selectedBot)) selectedBot = "kevincox";
+  botSelect.value = selectedBot;
+}
+
+function externalIcon(): SVGSVGElement {
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("class", "external");
+  svg.setAttribute("viewBox", "0 0 24 24");
+  svg.setAttribute("aria-hidden", "true");
+  svg.setAttribute("focusable", "false");
+  for (const d of ["M14 4h6v6M20 4l-8 8", "M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"]) {
+    const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    path.setAttribute("d", d);
+    svg.append(path);
+  }
+  return svg;
+}
+
+function externalLink(url: string, label: string, icon = false): HTMLAnchorElement {
+  const link = document.createElement("a");
+  link.href = url;
+  link.target = "_blank";
+  link.rel = "noopener";
+  link.append(document.createTextNode(label));
+  if (icon) link.append(externalIcon());
+  return link;
+}
+
+function renderCredit(bot: BotOption | undefined, entry: BotEntry | undefined): void {
+  credit.replaceChildren();
+  if (!entry?.solution) {
+    credit.hidden = true;
+    return;
+  }
+  if (!bot || bot.id !== "kevincox") {
+    const name = bot?.name ?? selectedBot;
+    credit.append(document.createTextNode("Solution found with "));
+    if (bot?.url) credit.append(externalLink(bot.url, name));
+    else credit.append(document.createTextNode(name));
+    if (bot?.author && bot.author !== name) credit.append(document.createTextNode(` by ${bot.author}`));
+    credit.append(document.createTextNode("."));
+    if (entry.complete === false)
+      credit.append(document.createTextNode(" The solver did not prove this answer optimal."));
+    credit.hidden = false;
+    return;
+  }
+  if (!entry.link) {
+    credit.hidden = true;
+    return;
+  }
+  credit.append(
+    document.createTextNode("Solution found with the algorithm by "),
+    externalLink("https://kevincox.ca/", "Kevin Cox"),
+    document.createTextNode(". Check his solver "),
+    externalLink(entry.link, "for this board", true),
+  );
+  credit.hidden = false;
+}
+
+function botStatusText(): string {
+  if (!scan) return "";
+  const isKevin = selectedBot === "kevincox";
+  const bot = currentBot();
+  if (!isKevin && bot?.compatible === false) return `Unavailable: ${bot.reason ?? "not compatible with this board"}`;
+  if (isKevin ? kevinRunning : runningBots.has(selectedBot)) return "Searching…";
+  const entry = botEntries.get(selectedBot);
+  if (!entry) return isKevin ? "Waiting for Kevin Cox" : "Click Solve to run";
+  return describeEntry(entry);
+}
+
+function describeEntry(entry: BotEntry): string {
+  if (entry.missing) return "Needs all five robots";
+  if (entry.error) return `Failed: ${entry.error}`;
+  if (entry.unsupported) return `Unsupported: ${entry.unsupported}`;
+  if (!entry.solution) {
+    return entry.depth === -1 && entry.complete === false ? "No solution within the limit" : "No solution";
+  }
+  const moves = entry.depth ?? entry.solution.moves ?? entry.solution.steps?.length ?? 0;
+  return `${moves} move${moves === 1 ? "" : "s"}${entry.complete === false ? " (not proven optimal)" : ""}`;
+}
+
+function renderActiveSolution(): void {
+  const entry = botEntries.get(selectedBot);
+  player.setSolution(entry?.solution ?? null);
+  const count = entry?.solution?.steps?.length ?? 0;
+  stepRows.style.setProperty("--step-rows", String(Math.max(1, Math.ceil(count / 2))));
+  renderCredit(currentBot(), entry);
+}
+
+function updateBotUi(): void {
+  if (botSelect.value !== selectedBot && Array.from(botSelect.options).some((option) => option.value === selectedBot)) {
+    botSelect.value = selectedBot;
+  }
+  const isKevin = selectedBot === "kevincox";
+  const bot = currentBot();
+  const running = isKevin ? kevinRunning : runningBots.has(selectedBot);
+  const entry = botEntries.get(selectedBot);
+  const canSolve = bot?.compatible !== false;
+  botSolveButton.hidden = isKevin || Boolean(entry?.solution);
+  botSolveButton.disabled = !canSolve || running;
+  const text = botStatusText();
+  botStatus.textContent = text;
+  botStatus.title = text;
+  solving.hidden = !running;
+  playback.classList.toggle("solving", running);
+  renderActiveSolution();
+}
+
+async function refreshBots(
+  source: Scan,
+  positions: Board["robots"],
+  target: Scan["targets"][number],
+  key: string,
+): Promise<void> {
+  if (botsKey === key && bots.length) return;
+  if (botsLoadingKey === key) return;
+  botsLoadingKey = key;
+  const token = ++botsToken;
   try {
-    const result = await solveCached(scan, robots, target);
-    credit.hidden = !result.link;
-    if (result.link) solverAnchor.href = result.link;
-    const count = result.solution?.steps?.length ?? 0;
-    stepRows.style.setProperty("--step-rows", String(Math.max(1, Math.ceil(count / 2))));
-    player.setSolution(result.solution ?? null);
-    playback.hidden = !player.visible;
+    const result = await api<{ bots: BotOption[] }>("/api/bots", solveBody(source, positions, target));
+    if (token !== botsToken) return;
+    bots = result.bots;
+    botsKey = key;
+    if (!bots.some((bot) => bot.id === selectedBot)) selectedBot = "kevincox";
+    renderBotSelect();
+    updateBotUi();
   } catch (error) {
     console.error(error);
   } finally {
-    setSolving(false);
+    if (token === botsToken) botsLoadingKey = "";
+  }
+}
+
+async function runBot(id: string): Promise<void> {
+  if (!scan || id === "kevincox") return;
+  const source = scan;
+  const positions = robots;
+  const target = targetFor(source, centerOverride);
+  if (!target) return;
+  const key = stateKey(source, positions, target);
+  if (key !== activeBoardKey) return;
+  const bot = bots.find((candidate) => candidate.id === id);
+  if (bot?.compatible === false) return;
+  runningBots.add(id);
+  botEntries.delete(id);
+  updateBotUi();
+  try {
+    const result = await api<BotEntry>("/api/solve", solveBody(source, positions, target, id));
+    if (key !== activeBoardKey) return;
+    botEntries.set(id, result);
+  } catch (error) {
+    if (key === activeBoardKey) {
+      botEntries.set(id, { error: error instanceof Error ? error.message : String(error) });
+    }
+  } finally {
+    if (key === activeBoardKey) {
+      runningBots.delete(id);
+      updateBotUi();
+    }
+  }
+}
+
+async function resolve(): Promise<void> {
+  if (!scan) return;
+  const source = scan;
+  const positions = robots;
+  const target = targetFor(source, centerOverride);
+  if (!target) {
+    updateBotUi();
+    return;
+  }
+  const key = stateKey(source, positions, target);
+  if (key !== activeBoardKey) {
+    activeBoardKey = key;
+    botEntries.clear();
+    runningBots.clear();
+    botsKey = "";
+  }
+  const token = ++resolveToken;
+  kevinRunning = true;
+  void refreshBots(source, positions, target, key);
+  updateBotUi();
+  try {
+    const result = await solveCached(source, positions, target);
+    if (token !== resolveToken || key !== activeBoardKey) return;
+    botEntries.set("kevincox", result);
+  } catch (error) {
+    if (token === resolveToken && key === activeBoardKey) {
+      botEntries.set("kevincox", { error: error instanceof Error ? error.message : String(error) });
+    }
+  } finally {
+    if (token === resolveToken) {
+      kevinRunning = false;
+      updateBotUi();
+    }
   }
 }
 
@@ -670,12 +964,6 @@ function scheduleSave(): void {
   dirty = true;
   window.clearTimeout(saveTimer);
   saveTimer = window.setTimeout(() => void save(), 150);
-}
-
-function setSolving(active: boolean): void {
-  solving.hidden = !active;
-  playback.classList.toggle("solving", active);
-  playback.hidden = !active && !player.visible;
 }
 
 function sameRobots(a: Board["robots"], b: Board["robots"]): boolean {
@@ -977,9 +1265,14 @@ function showEmpty(): void {
   player.setSolution(null);
   playback.hidden = true;
   credit.hidden = true;
+  solving.hidden = true;
+  playback.classList.remove("solving");
+  kevinRunning = false;
+  runningBots.clear();
+  botEntries.clear();
+  resolveToken++;
   boardCover.hidden = true;
   boardMissing.hidden = true;
-  setSolving(false);
   saveStatus.textContent = "Deleted";
 }
 
@@ -1000,6 +1293,15 @@ removeYes.addEventListener("click", () => void deleteCurrent());
 verifiedButton.addEventListener("click", () => {
   setVerified(!isVerified());
   scheduleSave();
+});
+
+botSelect.addEventListener("change", () => {
+  selectedBot = botSelect.value || "kevincox";
+  updateBotUi();
+});
+
+botSolveButton.addEventListener("click", () => {
+  void runBot(selectedBot);
 });
 const showPhotoPref = useLocalStorage("show-photo", () => !window.matchMedia("(max-width: 900px)").matches);
 const coordsPref = useLocalStorage("coords", false);

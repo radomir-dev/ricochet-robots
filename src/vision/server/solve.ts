@@ -1,16 +1,14 @@
 import "./imageData";
 import { initReference, solveWithReference } from "../solver/reference";
-import { boardTargets, solverLink, type BoardTarget } from "../cv/shareLink";
+import { solverLink } from "../cv/shareLink";
 import type { Board } from "../solver/boardState";
-import { QUARTERS, type Quarter } from "../cv/quarters";
+import type { Quarter } from "../cv/quarters";
 import { boardMirrors, slidePath } from "../cv/mirrorPath";
 import type { Cell, Direction, RobotColor } from "../solver/boardState";
+import { parseBoardRequest, type SolveRequest } from "./boardRequest";
+import { solveWithBot } from "./bots";
 
-export interface SolveRequest {
-  board: { hWalls: ArrayLike<number>; vWalls: ArrayLike<number>; robots: Board["robots"] };
-  quarters: Array<{ id: string; color?: string }>;
-  target?: unknown;
-}
+export type { SolveRequest } from "./boardRequest";
 
 let loaded: Promise<void> | null = null;
 
@@ -69,17 +67,9 @@ async function loadSolver(): Promise<void> {
 }
 
 export async function solveBoard(request: SolveRequest): Promise<unknown> {
+  if (request.solver && request.solver !== "kevincox") return solveWithBot(request, request.solver);
   await loadSolver();
-  const board: Board = {
-    hWalls: Uint16Array.from(request.board.hWalls),
-    vWalls: Uint16Array.from(request.board.vWalls),
-    robots: request.board.robots,
-  };
-  const quarters = request.quarters
-    .map((quarter) => QUARTERS.find((known) => known.id === quarter.id))
-    .filter((quarter): quarter is Quarter => Boolean(quarter));
-  const targets: BoardTarget[] = boardTargets(quarters);
-  const chosen = ((request.target as BoardTarget | undefined) ?? targets[0]) as BoardTarget;
+  const { board, quarters, targets, chosen } = parseBoardRequest(request);
   const complete = Object.values(board.robots).every((cell) => cell !== null);
   if (!complete) return { targets, link: null, solution: null, missing: true };
 
