@@ -144,6 +144,49 @@
   transition: width 180ms ease;
 }
 
+.t-standings-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  margin-bottom: 10px;
+}
+
+.t-standings-head h2 {
+  margin: 0;
+}
+
+.t-round-nav {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.t-round-nav button {
+  width: 112px;
+  height: 26px;
+  padding: 0 8px;
+  overflow: hidden;
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.t-round-nav #t-live {
+  width: 72px;
+}
+
+.t-viewing {
+  width: 170px;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 12px;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .t-grid {
   width: 100%;
   table-layout: fixed;

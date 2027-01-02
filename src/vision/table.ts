@@ -13,6 +13,8 @@ interface RoundResult {
 interface Snapshot {
   status: "idle" | "running" | "finished" | "cancelled" | "error";
   stopping: boolean;
+  completedRounds: number;
+  viewingRound: number | null;
   config: {
     games: number;
     robots: 4 | 5;
@@ -43,6 +45,10 @@ interface Snapshot {
 const statusLine = required<HTMLParagraphElement>("#tournament-status");
 const startButton = required<HTMLButtonElement>("#t-start");
 const stopButton = required<HTMLButtonElement>("#t-stop");
+const prevButton = required<HTMLButtonElement>("#t-prev");
+const nextButton = required<HTMLButtonElement>("#t-next");
+const liveButton = required<HTMLButtonElement>("#t-live");
+const viewingLabel = required<HTMLSpanElement>("#t-viewing");
 const gamesInput = required<HTMLInputElement>("#t-games");
 const robotsSelect = required<HTMLSelectElement>("#t-robots");
 const mirrorsInput = required<HTMLInputElement>("#t-mirrors");
@@ -56,6 +62,8 @@ const excludedLine = required<HTMLParagraphElement>("#t-excluded");
 let settingsLoaded = false;
 let selectionLoaded = false;
 let selected = new Set<string>();
+let latest: Snapshot | null = null;
+let viewRound: number | null = null;
 
 function required<T extends Element>(selector: string): T {
   const element = document.querySelector<T>(selector);
@@ -65,7 +73,8 @@ function required<T extends Element>(selector: string): T {
 
 async function refresh(): Promise<void> {
   try {
-    const response = await fetch("/api/tournament/status", { signal: AbortSignal.timeout(5000) });
+    const query = viewRound === null ? "" : `?round=${viewRound}`;
+    const response = await fetch(`/api/tournament/status${query}`, { signal: AbortSignal.timeout(5000) });
     if (!response.ok) throw new Error(await response.text());
     render((await response.json()) as Snapshot);
   } catch (error) {
@@ -74,6 +83,8 @@ async function refresh(): Promise<void> {
 }
 
 function render(next: Snapshot): void {
+  latest = next;
+  if (next.viewingRound === null && viewRound !== null) viewRound = null;
   if (next.config && !settingsLoaded) {
     settingsLoaded = true;
     gamesInput.value = String(next.config.games);
@@ -91,6 +102,7 @@ function render(next: Snapshot): void {
   startButton.textContent = running ? "Running…" : next.status === "idle" ? "Start tournament" : "Start new tournament";
   stopButton.disabled = !running || next.stopping;
   stopButton.textContent = next.stopping ? "Stopping…" : "Stop tournament";
+  renderRoundNav(next);
   renderProgress(next);
   renderStandings(next);
   statusLine.textContent =
@@ -111,6 +123,15 @@ function selectedBots(): string[] {
   return [...selected];
 }
 
+function renderRoundNav(next: Snapshot): void {
+  const viewing = next.viewingRound;
+  prevButton.disabled = viewing === null ? next.completedRounds <= 0 : viewing <= 0;
+  nextButton.disabled = viewing === null;
+  liveButton.disabled = viewing === null;
+  viewingLabel.textContent =
+    viewing === null ? "Live" : viewing === 0 ? "Before start" : `After round ${viewing} / ${next.completedRounds}`;
+}
+
 function renderProgress(next: Snapshot): void {
   const total = (next.config?.games ?? 0) * next.roundsPerGame;
   if (!next.config || total === 0) {
@@ -119,10 +140,20 @@ function renderProgress(next: Snapshot): void {
     progressBar.style.width = "0%";
     return;
   }
-  const done = next.status === "finished" ? total : (next.progress.game - 1) * next.roundsPerGame + next.progress.round;
+  const viewing = next.viewingRound !== null;
+  const done = viewing
+    ? (next.progress.game - 1) * next.roundsPerGame + next.progress.round
+    : next.status === "finished"
+      ? total
+      : (next.progress.game - 1) * next.roundsPerGame + next.progress.round;
   progressBar.style.width = `${Math.round((done / total) * 100)}%`;
   progressCount.textContent = `${done} / ${total} rounds`;
-  if (next.status === "finished") {
+  if (viewing) {
+    progressLabel.textContent =
+      next.progress.round === 0
+        ? "Before any round"
+        : `History · Game ${next.progress.game} / ${next.progress.games} · Round ${next.progress.round} / ${next.progress.rounds} · ${next.progress.target}`;
+  } else if (next.status === "finished") {
     progressLabel.textContent = `Finished — ${next.config.games} game${next.config.games === 1 ? "" : "s"}`;
   } else if (next.status === "cancelled") {
     progressLabel.textContent = `Stopped — game ${next.progress.game} / ${next.progress.games}, round ${next.progress.round} / ${next.progress.rounds}`;
@@ -213,6 +244,7 @@ startButton.addEventListener("click", async () => {
   }
   startButton.disabled = true;
   statusLine.textContent = "Starting…";
+  viewRound = null;
   try {
     const response = await fetch("/api/tournament/start", {
       method: "POST",
@@ -243,6 +275,27 @@ stopButton.addEventListener("click", async () => {
   } catch (error) {
     statusLine.textContent = `Cannot stop: ${error instanceof Error ? error.message : String(error)}`;
   }
+});
+
+prevButton.addEventListener("click", () => {
+  if (!latest) return;
+  const viewing = latest.viewingRound;
+  const target = viewing === null ? latest.completedRounds - 1 : viewing - 1;
+  if (target < 0) return;
+  viewRound = target;
+  void refresh();
+});
+
+nextButton.addEventListener("click", () => {
+  if (!latest || latest.viewingRound === null) return;
+  const target = latest.viewingRound + 1;
+  viewRound = target >= latest.completedRounds ? null : target;
+  void refresh();
+});
+
+liveButton.addEventListener("click", () => {
+  viewRound = null;
+  void refresh();
 });
 
 void refresh();

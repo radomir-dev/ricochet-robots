@@ -41,7 +41,14 @@ const ROUTES: Route[] = [
   { path: "/api/scan", method: "POST", run: scan },
   { path: "/api/solve", method: "POST", run: solve },
   { path: "/api/bots", method: "POST", run: bots },
-  { path: "/api/tournament/status", method: "GET", run: async (_req, res) => json(res, tournamentStatus()) },
+  {
+    path: "/api/tournament/status",
+    method: "GET",
+    run: async (_req, res, url) => {
+      const raw = url.searchParams.get("round");
+      json(res, tournamentStatus(raw === null ? undefined : Number(raw)));
+    },
+  },
   { path: "/api/tournament/start", method: "POST", run: startTour },
   { path: "/api/tournament/stop", method: "POST", run: async (_req, res) => json(res, stopTournament()) },
 ];

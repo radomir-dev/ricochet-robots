@@ -51,6 +51,8 @@ export interface Snapshot {
   startedAt?: string;
   finishedAt?: string;
   stopping: boolean;
+  completedRounds: number;
+  viewingRound: number | null;
   error?: string;
   progress: { game: number; games: number; round: number; rounds: number; target: string };
   roundsPerGame: number;

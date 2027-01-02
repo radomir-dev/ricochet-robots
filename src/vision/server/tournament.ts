@@ -1,7 +1,7 @@
 import type { GameBoard } from "./tournamentBoard";
 import { drawGame, type TournamentConfig } from "./tournamentBoard";
 import { mergeRobots, playRound, warmUp, yieldToEventLoop } from "./tournamentRun";
-import type { Snapshot, Standing } from "./tournamentTypes";
+import type { RoundSummary, Snapshot, Standing } from "./tournamentTypes";
 import { listBots } from "./bots";
 import type { SolveRequest } from "./boardRequest";
 import { FEATURED_BOTS } from "../featuredBots";
@@ -11,8 +11,15 @@ export type { GameSummary, Snapshot, Standing } from "./tournamentTypes";
 
 export const TOURNAMENT_ROSTER: string[] = FEATURED_BOTS.filter((id) => id !== "clingo-asp" && id !== "pddl-fd");
 
-interface TournamentState extends Omit<Snapshot, "status"> {
+interface HistoryEntry {
+  progress: Snapshot["progress"];
+  standings: Standing[];
+  lastRound: RoundSummary | null;
+}
+
+interface TournamentState extends Omit<Snapshot, "status" | "completedRounds" | "viewingRound"> {
   status: "running" | "finished" | "cancelled" | "error";
+  history: HistoryEntry[];
 }
 
 const ROSTER_NAMES: Record<string, string> = { kevincox: "Kevin Cox" };
@@ -38,6 +45,7 @@ export function startTournament(raw: Partial<TournamentConfig>): Snapshot {
     standings: [],
     lastRound: null,
     games: [],
+    history: [],
   };
   current = state;
   void run(state).catch((error: Error) => {
@@ -53,8 +61,10 @@ export function stopTournament(): Snapshot {
   return current ? snapshot(current) : emptySnapshot();
 }
 
-export function tournamentStatus(): Snapshot {
-  return current ? snapshot(current) : emptySnapshot();
+export function tournamentStatus(round?: number): Snapshot {
+  if (!current) return emptySnapshot();
+  if (round === undefined || !Number.isFinite(round)) return snapshot(current);
+  return snapshot(current, Math.floor(round));
 }
 
 function normalizeConfig(raw: Partial<TournamentConfig>): TournamentConfig {
@@ -81,6 +91,8 @@ function emptySnapshot(): Snapshot {
     status: "idle",
     config: null,
     stopping: false,
+    completedRounds: 0,
+    viewingRound: null,
     progress: { game: 1, games: 5, round: 0, rounds: 17, target: "" },
     roundsPerGame: 0,
     participants: [],
@@ -92,14 +104,42 @@ function emptySnapshot(): Snapshot {
   };
 }
 
-function snapshot(state: TournamentState): Snapshot {
-  return { ...state, participants: state.participants.map((entry) => ({ ...entry })) };
+function snapshot(state: TournamentState, viewingRound: number | null = null): Snapshot {
+  const { history, ...rest } = state;
+  const completedRounds = Math.max(0, history.length - 1);
+  let progress = state.progress;
+  let standings = state.standings;
+  let lastRound = state.lastRound;
+  let viewed: number | null = null;
+  if (viewingRound !== null && completedRounds > 0) {
+    viewed = Math.min(Math.max(0, viewingRound), completedRounds - 1);
+    const entry = history[viewed];
+    progress = entry.progress;
+    standings = entry.standings;
+    lastRound = entry.lastRound;
+  }
+  return {
+    ...rest,
+    progress,
+    standings: standings.map((entry) => ({ ...entry })),
+    lastRound,
+    participants: state.participants.map((entry) => ({ ...entry })),
+    completedRounds,
+    viewingRound: viewed,
+  };
 }
 
 async function run(state: TournamentState): Promise<void> {
   let board = drawGame(state.config!);
   state.roundsPerGame = board.targets.length;
   await loadParticipants(state, board);
+  state.history = [
+    {
+      progress: { ...state.progress },
+      standings: state.standings.map((entry) => ({ ...entry })),
+      lastRound: null,
+    },
+  ];
   await warmUp(state.participants);
   let cancelled = false;
   for (let game = 0; game < state.config!.games; game++) {
@@ -140,6 +180,11 @@ async function run(state: TournamentState): Promise<void> {
         award(state, gamePoints, played.winner);
         board.robots = mergeRobots(board.robots, played.winner.end);
       }
+      state.history.push({
+        progress: { ...state.progress },
+        standings: state.standings.map((entry) => ({ ...entry })),
+        lastRound: played.summary,
+      });
       await yieldToEventLoop();
     }
     if (cancelled) break;
