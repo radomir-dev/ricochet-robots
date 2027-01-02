@@ -13,6 +13,7 @@ import { fileURLToPath } from "node:url";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const BINARY = join(HERE, "target", "release", "rrb-lireer");
+const ALGORITHM = process.argv[2] ?? "astar";
 const SIZE = 16;
 const ROBOTS = ["red", "blue", "green", "yellow"];
 const NORTH = 1;
@@ -38,16 +39,17 @@ function solve(puzzle) {
 
   build();
   const request = `${grid(puzzle)}\n${placeRobots(puzzle).map(cellOf).join(" ")}\n${cellOf(puzzle.target.cell)} ${puzzle.target.robot ?? "any"}\n`;
-  const board = spawnSync(BINARY, { input: request, encoding: "utf8" });
+  const board = spawnSync(BINARY, [ALGORITHM], { input: request, encoding: "utf8" });
   if (board.status !== 0) throw new Error(`lireer: the solver exited with ${board.status}\n${board.stderr}`);
 
   const [depth, timeMs, ...moves] = board.stdout.trim().split(/\s+/);
+  const complete = ALGORITHM !== "mcts";
   if (Number(depth) < 0) return { depth: -1, moves: null, complete: true, timeMs: Number(timeMs) };
 
   return {
     depth: Number(depth),
     moves: moves.map((move) => ({ robot: ROBOTS[Number(move[0])], dir: move[1] })),
-    complete: true,
+    complete,
     timeMs: Number(timeMs),
   };
 }

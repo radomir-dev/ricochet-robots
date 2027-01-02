@@ -1,0 +1,5 @@
+{
+  "name": "pddl-lama",
+  "abstract": "The same PDDL problem as pddl-fd, solved by Fast Downward's LAMA portfolio. LAMA runs a greedy search with landmarks and a width-based search and stops at the first plan it finds, so it is much faster than A* with CEGAR but does not guarantee a shortest plan.",
+  "summary": "Gives the game to Fast Downward's quick LAMA planner, which finds a plan fast but not always the shortest one."
+}

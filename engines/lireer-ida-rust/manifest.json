@@ -1,0 +1,23 @@
+{
+  "name": "lireer-ida",
+  "version": "0.1.0",
+  "command": [
+    "node",
+    "../lireer-rust/index.mjs",
+    "ida"
+  ],
+  "capabilities": {
+    "robots": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "mirrors": false
+  },
+  "author": "lireer",
+  "licence": "none stated",
+  "url": "https://github.com/lireer/ricochet-robot-solver",
+  "abstract": "Iterative-deepening A* in Rust. It deepens the allowed number of moves one at a time and never explores a branch whose moves so far plus the target robot's least-move count exceed that bound. Unlike plain A* it keeps only the positions reached at the current bound, so it uses little memory but has to redo work each time the bound grows.",
+  "summary": "Deepens the move limit one step at a time and skips branches that the target robot's minimum slides already rule out."
+}

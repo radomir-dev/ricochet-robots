@@ -57,6 +57,16 @@ describe.runIf(havePlanner)("pddl-fd", () => {
   }, 240_000);
 });
 
+describe.runIf(havePlanner)("pddl-lama", () => {
+  it("finds a legal, non-optimal plan for a four-robot board", async () => {
+    const puzzle = await puzzleFrom("corpus/quad", "open-south-quad");
+    const result = await (await solver("pddl-lama")).solve(puzzle, { timeLimitMs: 120_000 });
+
+    expect(result.complete).toBe(false);
+    expect(replay(puzzle, result.moves ?? []).verdict.legal).toBe(true);
+  }, 240_000);
+});
+
 describe("the planned solvers' scope", () => {
   it("declines a mirrored board without starting a tool", async () => {
     const puzzle = await puzzleFrom("corpus", "mirror-tangle");

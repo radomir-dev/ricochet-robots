@@ -4,9 +4,9 @@ import { loadPuzzles } from "../model/load";
 import { replay } from "../../core/index.js";
 import { loadSolvers } from "../solvers/registry";
 
-async function lireer() {
-  const solver = (await loadSolvers(ENGINES_DIR)).get("lireer");
-  if (!solver) throw new Error("lireer adapter is missing");
+async function lireer(name = "lireer") {
+  const solver = (await loadSolvers(ENGINES_DIR)).get(name);
+  if (!solver) throw new Error(`${name} adapter is missing`);
   return solver.solver;
 }
 
@@ -49,5 +49,23 @@ describe("lireer adapter", () => {
 
     expect(result.unsupported).toMatch(/mirrors/);
     expect(result.moves).toBeNull();
+  }, 300_000);
+
+  it("finds the shortest plan with iterative-deepening A*", async () => {
+    const puzzle = await puzzleFrom("corpus/quad", "open-south-quad");
+    const result = await (await lireer("lireer-ida")).solve(puzzle);
+
+    expect(result.depth).toBe(puzzle.expected);
+    expect(result.complete).toBe(true);
+    expect(replay(puzzle, result.moves ?? []).verdict.legal).toBe(true);
+  }, 300_000);
+
+  it("lets Monte Carlo tree search return a legal plan that may not be shortest", async () => {
+    const puzzle = await puzzleFrom("corpus/quad", "open-south-quad");
+    const result = await (await lireer("lireer-mcts")).solve(puzzle);
+
+    expect(result.moves!.length).toBeGreaterThan(0);
+    expect(result.complete).toBe(false);
+    expect(replay(puzzle, result.moves ?? []).verdict.legal).toBe(true);
   }, 300_000);
 });

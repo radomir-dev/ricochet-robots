@@ -5,11 +5,14 @@ use ricochet_board::{
     Board, Direction, Field, Position, Robot, RobotPositions, Round, Symbol, Target,
 };
 use ricochet_solver::util::LeastMovesBoard;
-use ricochet_solver::{AStar, Solver};
+use ricochet_solver::{AStar, IdaStar, Mcts, Solver};
 
 const SIZE: u16 = 16;
+const MCTS_MS_PER_MOVE: i64 = 10;
+const MCTS_SEED: u64 = 1;
 
 fn main() {
+    let algorithm = std::env::args().nth(1).unwrap_or_else(|| "astar".to_string());
     let mut input = String::new();
     io::stdin().read_to_string(&mut input).unwrap();
     let mut lines = input.lines();
@@ -59,7 +62,13 @@ fn main() {
     }
 
     let round = Round::new(board, target, target_position);
-    let path = AStar::new().solve(&round, positions);
+    let path = match algorithm.as_str() {
+        "astar" => AStar::new().solve(&round, positions),
+        "ida" => IdaStar::new().solve(&round, positions),
+        "mcts" => Mcts::new_seeded(chrono::Duration::milliseconds(MCTS_MS_PER_MOVE), MCTS_SEED)
+            .solve(&round, positions),
+        other => panic!("unknown algorithm {other}"),
+    };
 
     let mut out = format!("{} {}", path.len(), elapsed_ms(started));
     for (robot, direction) in path.movements() {

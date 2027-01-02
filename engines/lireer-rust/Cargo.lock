@@ -355,6 +355,7 @@ dependencies = [
 name = "rrb-lireer"
 version = "0.1.0"
 dependencies = [
+ "chrono",
  "ricochet_board",
  "ricochet_solver",
 ]

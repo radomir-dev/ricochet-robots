@@ -9,10 +9,24 @@ import type { SolveOptions } from "../../../adapters/index.js";
  * PATH (`python3 .../fast-downward.py`).
  */
 export class PddlSolver extends GridSolver {
-  readonly name = "pddl-fd";
+  readonly name: string = "pddl-fd";
 
   protected async search(puzzle: Parameters<typeof solvePddl>[0], options: SolveOptions) {
     const result = await solvePddl(puzzle, { timeoutMs: options.timeLimitMs });
+    return { moves: result.moves, optimal: result.optimal, detail: result.detail };
+  }
+}
+
+/** Fast Downward's LAMA portfolio: fast but satisficing, so its plan need not be shortest. */
+export class PddlLamaSolver extends PddlSolver {
+  readonly name = "pddl-lama";
+
+  protected override async search(puzzle: Parameters<typeof solvePddl>[0], options: SolveOptions) {
+    const result = await solvePddl(puzzle, {
+      args: ["--alias", "lama-first"],
+      optimalConfig: false,
+      timeoutMs: options.timeLimitMs,
+    });
     return { moves: result.moves, optimal: result.optimal, detail: result.detail };
   }
 }

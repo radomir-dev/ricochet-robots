@@ -1,0 +1,23 @@
+{
+  "name": "lireer-mcts",
+  "version": "0.1.0",
+  "command": [
+    "node",
+    "../lireer-rust/index.mjs",
+    "mcts"
+  ],
+  "capabilities": {
+    "robots": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "mirrors": false
+  },
+  "author": "lireer",
+  "licence": "none stated",
+  "url": "https://github.com/lireer/ricochet-robot-solver",
+  "abstract": "Monte Carlo tree search in Rust. For each move it spends 10 ms playing random rollouts from positions it has tried, then takes the move whose rollouts were shortest. It finds a legal plan quickly but has no lower bound, so its plan can be longer than the shortest one and vary between runs.",
+  "summary": "Tries moves at random, spends 10 ms a step seeing which ones end quickest, and takes that one."
+}

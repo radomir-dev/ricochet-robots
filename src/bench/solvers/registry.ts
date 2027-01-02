@@ -4,7 +4,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { JohnnoelSolver } from "./johnnoel/solver";
 import { AspSolver } from "./asp/solver";
 import { NaiveBfsSolver } from "./naive";
-import { PddlSolver } from "./pddl/solver";
+import { PddlLamaSolver, PddlSolver } from "./pddl/solver";
 import { srdSolvers } from "./srd";
 import { SubgoalSolver } from "./subgoals";
 import { SubprocessSolver, readManifests, type ManifestEntry, type Solver } from "../../adapters/index.js";
@@ -41,6 +41,7 @@ export async function loadSolvers(adaptersDir: string): Promise<Map<string, Solv
   for (const solver of srdSolvers()) addBuiltin(solver);
   addBuiltin(new AspSolver());
   addBuiltin(new PddlSolver());
+  addBuiltin(new PddlLamaSolver());
 
   for (const entry of await readManifests(adaptersDir)) {
     const solver = entry.kind === "process" ? new SubprocessSolver(entry) : await loadModuleSolver(entry);
