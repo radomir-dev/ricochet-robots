@@ -38,7 +38,6 @@ interface Snapshot {
     timeMs: number | null;
     results: RoundResult[];
   } | null;
-  games: Array<{ index: number; quarters: string[]; winner: string | null; points: Record<string, number> }>;
 }
 
 const statusLine = required<HTMLParagraphElement>("#tournament-status");
@@ -53,9 +52,6 @@ const progressCount = required<HTMLSpanElement>("#t-progress-count");
 const progressBar = required<HTMLDivElement>("#t-progress-bar");
 const standingsBody = required<HTMLTableSectionElement>("#t-standings");
 const excludedLine = required<HTMLParagraphElement>("#t-excluded");
-const roundSummary = required<HTMLParagraphElement>("#t-round-summary");
-const roundResults = required<HTMLDivElement>("#t-round-results");
-const gamesList = required<HTMLOListElement>("#t-games");
 
 let settingsLoaded = false;
 let selectionLoaded = false;
@@ -97,8 +93,6 @@ function render(next: Snapshot): void {
   stopButton.textContent = next.stopping ? "Stopping…" : "Stop tournament";
   renderProgress(next);
   renderStandings(next);
-  renderRound(next);
-  renderGames(next);
   statusLine.textContent =
     next.status === "error"
       ? `Error: ${next.error ?? "unknown"}`
@@ -144,7 +138,7 @@ function renderStandings(next: Snapshot): void {
   if (next.roster.length === 0) {
     const row = document.createElement("tr");
     const cell = document.createElement("td");
-    cell.colSpan = 6;
+    cell.colSpan = 8;
     cell.className = "hint";
     cell.textContent = "Loading bots…";
     row.append(cell);
@@ -153,6 +147,7 @@ function renderStandings(next: Snapshot): void {
   }
   const running = next.status === "running";
   const standings = new Map(next.standings.map((entry) => [entry.id, entry]));
+  const lastRound = new Map((next.lastRound?.results ?? []).map((result) => [result.solver, result]));
   const ordered = [
     ...next.standings.map((entry) => next.roster.find((bot) => bot.id === entry.id)).filter(Boolean),
     ...next.roster.filter((entry) => !standings.has(entry.id)),
@@ -177,12 +172,17 @@ function renderStandings(next: Snapshot): void {
     row.append(checkCell);
 
     const average = standing && standing.points > 0 ? `${(standing.totalTimeMs / standing.points).toFixed(1)} ms` : "—";
+    const last = lastRound.get(bot.id);
+    const lastMoves = last ? (last.outcome === "ok" ? String(last.depth ?? 0) : outcomeLabel(last.outcome)) : "—";
+    const lastTime = last?.outcome === "ok" ? `${(last.timeMs ?? 0).toFixed(1)} ms` : "—";
     const values = [
       rank > 0 ? String(rank) : "—",
       bot.name,
       String(standing?.points ?? 0),
       average,
       standing && standing.points > 0 ? String(standing.totalMoves) : "—",
+      lastMoves,
+      lastTime,
     ];
     for (const value of values) {
       const cell = document.createElement("td");
@@ -199,69 +199,10 @@ function renderStandings(next: Snapshot): void {
   }
 }
 
-function renderRound(next: Snapshot): void {
-  roundResults.replaceChildren();
-  const round = next.lastRound;
-  if (!round) {
-    roundSummary.textContent = "No round yet.";
-    return;
-  }
-  const winner = round.winner ? nameOf(next, round.winner) : "no winner";
-  const detail =
-    round.depth !== null
-      ? ` · ${round.depth} move${round.depth === 1 ? "" : "s"} · ${(round.timeMs ?? 0).toFixed(1)} ms`
-      : "";
-  roundSummary.textContent = `Game ${round.game}, round ${round.round} / ${round.rounds} · ${round.target.label} → ${winner}${detail}`;
-  for (const result of round.results) {
-    const row = document.createElement("div");
-    row.className = `t-result${result.solver === round.winner ? " winner" : ""}`;
-    const name = document.createElement("span");
-    name.textContent = nameOf(next, result.solver);
-    const value = document.createElement("span");
-    value.className = "note";
-    value.textContent = resultText(result);
-    row.append(name, value);
-    roundResults.append(row);
-  }
-}
-
-function resultText(result: RoundResult): string {
-  if (result.outcome === "ok") {
-    const bits = [`${result.depth} moves`, `${(result.timeMs ?? 0).toFixed(1)} ms`];
-    if (result.adapted) bits.push("black fixed");
-    return bits.join(" · ");
-  }
-  if (result.outcome === "skipped") return "too late";
-  return result.note ? `${result.outcome}: ${result.note}` : result.outcome;
-}
-
-function renderGames(next: Snapshot): void {
-  gamesList.replaceChildren();
-  if (next.games.length === 0) {
-    const item = document.createElement("li");
-    item.className = "hint";
-    item.textContent = "No completed games yet.";
-    gamesList.append(item);
-    return;
-  }
-  for (const game of next.games) {
-    const item = document.createElement("li");
-    const winner = game.winner ? nameOf(next, game.winner) : "tie";
-    const points = Object.entries(game.points)
-      .toSorted((a, b) => b[1] - a[1])
-      .map(([id, score]) => `${nameOf(next, id)} ${score}`)
-      .join(", ");
-    item.textContent = `Game ${game.index}: ${game.quarters.join(" · ")} — ${winner}${points ? ` (${points})` : ""}`;
-    gamesList.append(item);
-  }
-}
-
-function nameOf(next: Snapshot, id: string): string {
-  return (
-    next.participants.find((entry) => entry.id === id)?.name ??
-    next.standings.find((entry) => entry.id === id)?.name ??
-    id
-  );
+function outcomeLabel(outcome: string): string {
+  if (outcome === "no-solution") return "no solution";
+  if (outcome === "skipped") return "too late";
+  return outcome;
 }
 
 startButton.addEventListener("click", async () => {
