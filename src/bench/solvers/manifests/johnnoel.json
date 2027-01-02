@@ -1,0 +1,5 @@
+{
+  "name": "johnnoel",
+  "abstract": "A* search over robot arrangements, after the johnnoel ricochet-robots-solver. Each arrangement is scored by the moves made so far plus a lower bound from a precomputed table of slides to the target. A position is expanded only the first time it is seen, so a later, shorter route to it is ignored. The plan is usually near-shortest but is not proven to be shortest.",
+  "summary": "Always extends the most promising position, guided by a table of how many slides each square needs to reach the target."
+}

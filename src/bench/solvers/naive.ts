@@ -14,9 +14,6 @@ const DEFAULT_MAX_STATES = 1_000_000;
  */
 export class NaiveBfsSolver implements Solver {
   readonly name = "naive-bfs";
-  readonly abstract =
-    "Breadth-first search over every arrangement of the robots. It applies every legal slide to the start, then every slide to each result, level by level, remembering arrangements it has seen. The first arrangement that satisfies the target is reached by a shortest plan. It does no pruning, so it is only practical on small boards and serves as an independent check on depth.";
-  readonly summary = "Tries every move, then every move after that, level by level, until one reaches the target.";
   readonly version = "0.1.0";
 
   async solve(puzzle: Puzzle, options: SolveOptions = {}): Promise<SolveResult> {

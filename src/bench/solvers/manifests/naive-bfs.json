@@ -1,0 +1,5 @@
+{
+  "name": "naive-bfs",
+  "abstract": "Breadth-first search over every arrangement of the robots. It applies every legal slide to the start, then every slide to each result, level by level, remembering arrangements it has seen. The first arrangement that satisfies the target is reached by a shortest plan. It does no pruning, so it is only practical on small boards and serves as an independent check on depth.",
+  "summary": "Tries every move, then every move after that, level by level, until one reaches the target."
+}

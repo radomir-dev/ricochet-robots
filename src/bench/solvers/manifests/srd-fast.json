@@ -1,0 +1,5 @@
+{
+  "name": "srd-fast",
+  "abstract": "Searches plans where the robots help each other in a tree, after Hůla, Adamczyk and Janota (ICAART 2023): a helper first parks on a square that lets the next robot stop where it needs to. Branch and bound keeps the best plan found so far, and every candidate is replayed on the real board. The result is shortest only within that family of plans.",
+  "summary": "Lets robots help each other, with a single quick pass, so it is fast and the plan is usually a little longer than necessary."
+}

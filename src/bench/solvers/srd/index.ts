@@ -15,17 +15,10 @@ export class SrdSolver implements Solver {
   readonly name: string;
   readonly version = "0.1.0";
   readonly capabilities = { mirrors: "none" } satisfies Capabilities;
-  readonly abstract =
-    "Searches plans where the robots help each other in a tree, after Hůla, Adamczyk and Janota (ICAART 2023): a helper first parks on a square that lets the next robot stop where it needs to. Branch and bound keeps the best plan found so far, and every candidate is replayed on the real board. The result is shortest only within that family of plans.";
-  readonly summary: string;
   private readonly mode: "fast" | "full";
 
   constructor(mode: "fast" | "full") {
     this.mode = mode;
-    this.summary =
-      mode === "fast"
-        ? "Lets robots help each other, with a single quick pass, so it is fast and the plan is usually a little longer than necessary."
-        : "Lets robots help each other, then keeps refining the plan until nothing shorter turns up.";
     this.name = mode === "fast" ? "srd-fast" : "srd";
   }
 

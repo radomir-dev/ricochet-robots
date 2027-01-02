@@ -33,10 +33,6 @@ interface Step {
  */
 export class SubgoalSolver implements Solver {
   readonly name = "subgoal-decomposition";
-  readonly abstract =
-    "Subgoal decomposition, after Hůla, Adamczyk and Janota (ICAART 2023). Where the target robot cannot reach the goal alone, it looks for a transition in a graph of board components that a helper robot could create, plans the helper into place, and then slides onto the goal. Plans are rebuilt whenever a slide stops short of what was expected. The result is a found solution, not a proven shortest one.";
-  readonly summary =
-    "Works out which helper robot has to park where so the target robot can stop on the goal, and plans that first.";
   readonly version = "0.1.0";
   readonly capabilities = { robots: { max: 5 }, mirrors: "none" as const, maxSize: "16x16", anyTarget: false };
 
