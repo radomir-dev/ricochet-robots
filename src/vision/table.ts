@@ -48,7 +48,6 @@ const gamesInput = required<HTMLInputElement>("#t-games");
 const robotsSelect = required<HTMLSelectElement>("#t-robots");
 const mirrorsInput = required<HTMLInputElement>("#t-mirrors");
 const vortexInput = required<HTMLInputElement>("#t-vortex");
-const timerSelect = required<HTMLSelectElement>("#t-timer");
 const progressLabel = required<HTMLSpanElement>("#t-progress-label");
 const progressCount = required<HTMLSpanElement>("#t-progress-count");
 const progressBar = required<HTMLDivElement>("#t-progress-bar");
@@ -85,7 +84,6 @@ function render(next: Snapshot): void {
     robotsSelect.value = String(next.config.robots);
     mirrorsInput.checked = next.config.mirrors;
     vortexInput.checked = next.config.vortex;
-    timerSelect.value = String(next.config.timerSeconds);
   }
   if (!selectionLoaded && next.roster.length > 0) {
     selectionLoaded = true;
@@ -283,7 +281,6 @@ startButton.addEventListener("click", async () => {
         robots: Number(robotsSelect.value),
         mirrors: mirrorsInput.checked,
         vortex: vortexInput.checked,
-        timerSeconds: Number(timerSelect.value),
         bots,
       }),
     });

@@ -1,0 +1,5 @@
+{
+  "name": "beam-search",
+  "abstract": "Breadth-first search restricted to a fixed beam of 64 positions per depth. Each layer is expanded one move at a time, scored by the target robot's single-robot distance, and only the best 64 positions survive to the next layer. It is memory-bounded and fast, but may discard the branch that leads to the goal and report no solution.",
+  "summary": "Expands one move layer at a time but keeps only the 64 most promising positions, so it stays small and may find nothing."
+}

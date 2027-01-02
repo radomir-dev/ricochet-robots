@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { FEATURED_BOTS } from "../featuredBots";
 import { listBots, solveWithBot } from "./bots";
 import type { SolveRequest } from "./boardRequest";
 
@@ -31,6 +32,11 @@ function request(quarterIds: string[] = PLAIN_QUARTERS, fiveRobots = false): Sol
 }
 
 describe("review bots", () => {
+  it("lists only the curated bots with distinct algorithmic ideas", async () => {
+    const { bots } = await listBots(request());
+    expect(bots.map((bot) => bot.id).sort()).toEqual([...FEATURED_BOTS].sort());
+  });
+
   it("turns a board result into the player's move steps", async () => {
     const result = await solveWithBot(request(), "naive-bfs");
     expect(result.error).toBeUndefined();
@@ -51,16 +57,16 @@ describe("review bots", () => {
     const bots = await listBots(request(["red-0", "green-1", "yellow-1", "blue-1"]));
     const byId = new Map(bots.bots.map((bot) => [bot.id, bot]));
     expect(byId.get("naive-bfs")?.compatible).toBe(true);
-    expect(byId.get("johnnoel")?.compatible).toBe(false);
-    expect(byId.get("johnnoel")?.reason).toContain("mirrors");
+    expect(byId.get("driftingdroids")?.compatible).toBe(false);
+    expect(byId.get("driftingdroids")?.reason).toContain("mirrors");
   });
 
   it("lets four-robot solvers handle five robots by fencing the black one in", async () => {
     const five = request(PLAIN_QUARTERS, true);
     const bots = await listBots(five);
     const byId = new Map(bots.bots.map((bot) => [bot.id, bot]));
-    expect(byId.get("fogleman")).toMatchObject({ compatible: true, adapted: true });
-    expect(byId.get("johnnoel")).toMatchObject({ compatible: true, adapted: false });
+    expect(byId.get("greedy-best-first")).toMatchObject({ compatible: true, adapted: false });
+    expect(byId.get("beam-search")).toMatchObject({ compatible: true, adapted: false });
 
     const result = await solveWithBot(five, "fogleman");
     expect(result.adapted).toBe(true);
@@ -84,9 +90,9 @@ describe("review bots", () => {
       target: { cell: { x: 1, y: 0 }, colour: "any", label: "vortex" },
     } as SolveRequest;
     const bots = await listBots(vortex);
-    expect(bots.bots.find((bot) => bot.id === "fogleman")?.compatible).toBe(true);
+    expect(bots.bots.find((bot) => bot.id === "subgoal-decomposition")?.compatible).toBe(true);
 
-    const result = await solveWithBot(vortex, "fogleman");
+    const result = await solveWithBot(vortex, "subgoal-decomposition");
     expect(result.error).toBeUndefined();
     expect(result.solution?.moves).toBe(1);
   });

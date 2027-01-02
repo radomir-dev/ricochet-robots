@@ -4,6 +4,8 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { JohnnoelSolver } from "./johnnoel/solver";
 import { AspSolver } from "./asp/solver";
 import { NaiveBfsSolver } from "./naive";
+import { GreedyBestFirstSolver } from "./greedy";
+import { BeamSearchSolver } from "./beam";
 import { PddlLamaSolver, PddlSolver } from "./pddl/solver";
 import { srdSolvers } from "./srd";
 import { SubgoalSolver } from "./subgoals";
@@ -36,6 +38,8 @@ export async function loadSolvers(adaptersDir: string): Promise<Map<string, Solv
   };
 
   addBuiltin(new NaiveBfsSolver());
+  addBuiltin(new GreedyBestFirstSolver());
+  addBuiltin(new BeamSearchSolver());
   addBuiltin(new JohnnoelSolver());
   addBuiltin(new SubgoalSolver());
   for (const solver of srdSolvers()) addBuiltin(solver);

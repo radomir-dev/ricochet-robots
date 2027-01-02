@@ -1,0 +1,5 @@
+{
+  "name": "greedy-best-first",
+  "abstract": "Best-first search driven only by a heuristic: every position is scored by how many slides the target robot would need alone, and the next position expanded is always the one with the lowest score. It ignores how many moves were already spent, so it is fast but its plan can be much longer than the shortest one and it never proves optimality.",
+  "summary": "Always extends the position whose target robot looks closest to the goal, ignoring how many moves it took to get there."
+}

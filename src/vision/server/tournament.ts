@@ -4,23 +4,12 @@ import { mergeRobots, playRound, warmUp, yieldToEventLoop } from "./tournamentRu
 import type { Snapshot, Standing } from "./tournamentTypes";
 import { listBots } from "./bots";
 import type { SolveRequest } from "./boardRequest";
+import { FEATURED_BOTS } from "../featuredBots";
 
 export { chooseWinner } from "./tournamentRun";
 export type { GameSummary, Snapshot, Standing } from "./tournamentTypes";
 
-export const TOURNAMENT_ROSTER = [
-  "kevincox",
-  "driftingdroids",
-  "johnnoel",
-  "srd",
-  "srd-fast",
-  "subgoal-decomposition",
-  "fogleman",
-  "kwazinator",
-  "lireer",
-  "lireer-ida",
-  "naive-bfs",
-];
+export const TOURNAMENT_ROSTER: string[] = FEATURED_BOTS.filter((id) => id !== "clingo-asp" && id !== "pddl-fd");
 
 interface TournamentState extends Omit<Snapshot, "status"> {
   status: "running" | "finished" | "cancelled" | "error";
@@ -71,11 +60,9 @@ export function tournamentStatus(): Snapshot {
 function normalizeConfig(raw: Partial<TournamentConfig>): TournamentConfig {
   const games = raw.games ?? 5;
   const robots = raw.robots ?? 5;
-  const timerSeconds = raw.timerSeconds ?? 10;
+  const timerSeconds = 5;
   if (!Number.isInteger(games) || games < 1 || games > 50) throw new Error("games must be an integer from 1 to 50");
   if (robots !== 4 && robots !== 5) throw new Error("robots must be 4 or 5");
-  if (!Number.isInteger(timerSeconds) || timerSeconds < 1 || timerSeconds > 300)
-    throw new Error("timerSeconds must be an integer from 1 to 300");
   const bots = raw.bots ?? TOURNAMENT_ROSTER;
   if (!Array.isArray(bots) || bots.length === 0 || bots.some((id) => !TOURNAMENT_ROSTER.includes(id)))
     throw new Error("bots must be a non-empty list from the roster");

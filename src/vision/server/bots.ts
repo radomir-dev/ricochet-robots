@@ -2,6 +2,7 @@ import { ENGINES_DIR, incompatibility, readManifests, type Capabilities, type So
 import { loadSolvers } from "../../bench/solvers/registry";
 import { parsePuzzle, passage, replay, type Puzzle, type Robots } from "../../core/index.js";
 import { puzzleOf } from "../browser/puzzle";
+import { FEATURED_BOTS } from "../featuredBots";
 import type { Board, RobotColor } from "../solver/boardState";
 import { parseBoardRequest, type SolveRequest } from "./boardRequest";
 
@@ -60,7 +61,8 @@ async function loadBots(): Promise<LoadedBots> {
       for (const [name, info] of loadedSolvers) {
         if (name !== "kevincox-wasm") solvers.set(name, info.solver);
       }
-      const infos: BotInfo[] = [
+      const featured = new Set<string>(FEATURED_BOTS);
+      const all: BotInfo[] = [
         {
           id: "kevincox",
           name: "Kevin Cox",
@@ -74,7 +76,7 @@ async function loadBots(): Promise<LoadedBots> {
       ];
       for (const solver of solvers.values()) {
         const extra = solver as Solver & { author?: string; licence?: string; url?: string; summary?: string };
-        infos.push({
+        all.push({
           id: solver.name,
           name: solver.name,
           version: solver.version,
@@ -85,6 +87,7 @@ async function loadBots(): Promise<LoadedBots> {
           capabilities: solver.capabilities,
         });
       }
+      const infos = all.filter((info) => featured.has(info.id));
       return { infos, solvers };
     })();
   }
