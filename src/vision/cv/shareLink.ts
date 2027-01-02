@@ -1,4 +1,4 @@
-import { ROBOT_COLORS, SIZE, type Board, type Cell, type RobotColor } from "../solver/boardState";
+import { hasWall, SIZE, type Board, type Cell, type RobotColor } from "../solver/boardState";
 import { QUARTER_TARGETS } from "./quarterTargets";
 import { rotateCell, type QuadrantSlot, type Quarter } from "./quarters";
 
@@ -41,8 +41,33 @@ export function boardTargets(quarters: readonly Quarter[]): BoardTarget[] {
   return out;
 }
 
+const SOLVER_ROBOTS = ["black", "red", "green", "yellow", "blue"] as const;
+const CENTRE: Cell[] = [
+  { x: 7, y: 7 },
+  { x: 8, y: 7 },
+  { x: 7, y: 8 },
+  { x: 8, y: 8 },
+];
+
+function sealedSpare(board: Board, mirrors: readonly { position: number }[], target: Cell): Cell | null {
+  const taken = new Set<string>(mirrors.map((mirror) => mirror.position.toString(16)));
+  for (const cell of Object.values(board.robots)) if (cell) taken.add(positionByte(cell).toString(16));
+  taken.add(positionByte(target).toString(16));
+  return (
+    CENTRE.find((cell) => {
+      if (taken.has(positionByte(cell).toString(16))) return false;
+      return hasWall(board, cell, 0) && hasWall(board, cell, 1) && hasWall(board, cell, 2) && hasWall(board, cell, 3);
+    }) ?? null
+  );
+}
+
 export function solverLink(board: Board, quarters: readonly Quarter[], target?: BoardTarget | null): string | null {
-  if (ROBOT_COLORS.some((color) => !board.robots[color])) return null;
+  const chosen = target ?? boardTargets(quarters)[0];
+  const mirrors = collectMirrors(quarters);
+  const missing = SOLVER_ROBOTS.filter((color) => !board.robots[color]);
+  if (missing.length > 1) return null;
+  const spare = missing.length === 1 ? sealedSpare(board, mirrors, chosen.cell) : null;
+  if (missing.length === 1 && !spare) return null;
 
   const bytes: number[] = [SIZE, SIZE];
 
@@ -57,18 +82,16 @@ export function solverLink(board: Board, quarters: readonly Quarter[], target?: 
     pushWord(bytes, mask | 1);
   }
 
-  const mirrors = collectMirrors(quarters);
   bytes.push(mirrors.length);
   for (const mirror of mirrors) {
     bytes.push(mirror.position, mirror.byte);
   }
 
   bytes.push(5);
-  for (const color of ["black", "red", "green", "yellow", "blue"] as RobotColor[]) {
-    bytes.push(positionByte(board.robots[color] as Cell));
+  for (const color of SOLVER_ROBOTS) {
+    bytes.push(positionByte(board.robots[color] ?? (spare as Cell)));
   }
 
-  const chosen = target ?? boardTargets(quarters)[0];
   const targetRobot = chosen.colour === "any" ? 255 : ROBOT_INDEX[chosen.colour];
   bytes.push(positionByte(chosen.cell), targetRobot);
   return SOLVER_URL + toBase64Url(bytes);

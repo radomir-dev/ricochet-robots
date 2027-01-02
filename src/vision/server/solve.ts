@@ -70,10 +70,9 @@ export async function solveBoard(request: SolveRequest): Promise<unknown> {
   if (request.solver && request.solver !== "kevincox") return solveWithBot(request, request.solver);
   await loadSolver();
   const { board, quarters, targets, chosen } = parseBoardRequest(request);
-  const complete = Object.values(board.robots).every((cell) => cell !== null);
-  if (!complete) return { targets, link: null, solution: null, missing: true };
-
   const link = solverLink(board, quarters, chosen);
+  if (!link) return { targets, link: null, solution: null, missing: true };
+
   const started = performance.now();
   const solution = link ? await solveWithReference(link.split("#s=")[1]) : null;
   const timeMs = link ? performance.now() - started : undefined;

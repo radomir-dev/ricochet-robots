@@ -11,6 +11,12 @@ import { Game, execute } from "ricochetrobots";
 const SIZE = 16;
 const COLOURS = ["black", "red", "green", "yellow", "blue"];
 const ANY_ROBOT = null;
+const CENTRE = [
+  { x: 7, y: 7 },
+  { x: 8, y: 7 },
+  { x: 7, y: 8 },
+  { x: 8, y: 8 },
+];
 
 let input = "";
 process.stdin.setEncoding("utf8");
@@ -51,13 +57,33 @@ function refusal(puzzle) {
   if (puzzle.width > SIZE || puzzle.height > SIZE) return `boards are at most ${SIZE} by ${SIZE}`;
   const robots = Object.keys(puzzle.robots).length;
   if (robots > 5) return `at most five robots, this board has ${robots}`;
-  if (robots < 5 && puzzle.width === SIZE && puzzle.height === SIZE) {
-    return `${robots} robots leave nowhere to park the spare ones on a full board`;
+  const missing = COLOURS.filter((colour) => !puzzle.robots[colour]).length;
+  if (puzzle.width === SIZE && puzzle.height === SIZE && missing > 1) {
+    return `${missing} robots are missing and the sealed centre has room for one spare`;
+  }
+  if (puzzle.width === SIZE && puzzle.height === SIZE && missing === 1 && spareCell(puzzle) === null) {
+    return "the spare robot has nowhere sealed to park on a full board";
   }
   if (puzzle.mirrors.some((mirror) => mirror.robot === null) && robots === 5) {
     return "a colourless mirror needs a colour that is off the board to bounce every robot";
   }
   return undefined;
+}
+
+function spareCell(puzzle) {
+  return (
+    CENTRE.find((cell) => {
+      const north = (((puzzle.hWalls[cell.y] ?? 0) >> cell.x) & 1) === 1;
+      const south = (((puzzle.hWalls[cell.y + 1] ?? 0) >> cell.x) & 1) === 1;
+      const west = (((puzzle.vWalls[cell.x] ?? 0) >> cell.y) & 1) === 1;
+      const east = (((puzzle.vWalls[cell.x + 1] ?? 0) >> cell.y) & 1) === 1;
+      if (!(north && south && west && east)) return false;
+      if (puzzle.target.cell.x === cell.x && puzzle.target.cell.y === cell.y) return false;
+      return !Object.values(puzzle.robots).some(
+        (piece) => piece && piece.x === cell.x && piece.y === cell.y,
+      );
+    }) ?? null
+  );
 }
 
 function build(puzzle) {
@@ -86,7 +112,7 @@ function build(puzzle) {
     game.set_mirror({ x: mirror.cell.x, y: mirror.cell.y }, mirror.lean === "left", COLOURS.indexOf(colour));
   }
 
-  const spare = { x: SIZE - 1, y: SIZE - 1 };
+  const spare = spareCell(puzzle) ?? { x: SIZE - 1, y: SIZE - 1 };
   for (const [index, colour] of COLOURS.entries()) {
     const cell = puzzle.robots[colour];
     game.set_robot(index, cell ? { x: cell.x, y: cell.y } : spare);

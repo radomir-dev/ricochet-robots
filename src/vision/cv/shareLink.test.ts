@@ -106,6 +106,25 @@ describe("solverLink", () => {
     const board: Board = createBoard();
     expect(solverLink(board, [])).toBeNull();
   });
+
+  it("parks one missing robot in the sealed centre for a four-robot board", () => {
+    const board = createBoard();
+    const quarters = [
+      QUARTERS.find((q) => q.id === "red-0")!,
+      QUARTERS.find((q) => q.id === "green-1")!,
+      QUARTERS.find((q) => q.id === "yellow-2")!,
+      QUARTERS.find((q) => q.id === "blue-3")!,
+    ];
+    for (const [index, quarter] of quarters.entries()) applyQuarter(board, quarter, index as QuadrantSlot);
+    board.robots.red = { x: 3, y: 4 };
+    board.robots.green = { x: 12, y: 7 };
+    board.robots.yellow = { x: 9, y: 2 };
+    board.robots.blue = { x: 15, y: 15 };
+
+    const link = solverLink(board, quarters);
+    expect(link).not.toBeNull();
+    expect(decodeLink(link!).robots[0]).toBe(0x77);
+  });
 });
 
 describe("locateTarget", () => {
