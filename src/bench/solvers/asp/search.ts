@@ -1,7 +1,8 @@
 import { DIRS, DX, DY, Dir, Geometry, Move, Puzzle, WALL, isSolved, robotCells } from "../srd/model";
 import { RELAXED_INF, relaxedDistanceTo } from "../srd/model";
 import { run, splitCommand } from "../proc";
-import { ENCODING } from "./encoding";
+import { ENCODING, MIRROR_ENCODING } from "./encoding";
+import type { GridMirror } from "../convert";
 
 export interface AspOptions {
   /** clingo command line, default $RRB_CLINGO or "clingo" (e.g. "python3 -m clingo") */
@@ -11,6 +12,8 @@ export interface AspOptions {
   timeoutMs?: number;
   /** extra clingo flags, e.g. ["--configuration=jumpy"] */
   extraArgs?: string[];
+  /** switches to the encoding that models mirrors, without the mirror-blind lower bound */
+  mirrors?: GridMirror[];
 }
 
 export interface SolveResult {
@@ -20,7 +23,7 @@ export interface SolveResult {
   detail?: string;
 }
 
-export function puzzleToFacts(p: Puzzle): string {
+export function puzzleToFacts(p: Puzzle, mirrors: GridMirror[] = []): string {
   const out: string[] = [];
   for (let y = 0; y < p.height; y++) {
     for (let x = 0; x < p.width; x++) {
@@ -39,6 +42,10 @@ export function puzzleToFacts(p: Puzzle): string {
   p.robots.forEach((r, i) => out.push(`robot(${i}).`, `start(${i},${r.x},${r.y}).`));
   const t = p.target;
   out.push(t.robot === null ? `target_any(${t.x},${t.y}).` : `target(${t.robot},${t.x},${t.y}).`);
+  if (mirrors.length > 0) {
+    for (const m of mirrors) out.push(`mirror(${m.x},${m.y},${m.lean},${m.passes}).`);
+    return out.join("\n");
+  }
   const lb = relaxedDistanceTo(new Geometry(p), t.y * p.width + t.x);
   lb.forEach((d, i) => {
     if (d < RELAXED_INF) out.push(`lb(${i % p.width},${Math.floor(i / p.width)},${d}).`);
@@ -57,14 +64,18 @@ export async function solveAsp(p: Puzzle, opts: AspOptions = {}): Promise<SolveR
   const maxMoves = opts.maxMoves ?? 30;
   const deadline = opts.timeoutMs !== undefined ? Date.now() + opts.timeoutMs : Infinity;
   const [cmd, baseArgs] = splitCommand(opts.command ?? process.env.RRB_CLINGO ?? "clingo");
-  const input = ENCODING + "\n" + puzzleToFacts(p);
+  const mirrors = opts.mirrors ?? [];
+  const input = (mirrors.length > 0 ? MIRROR_ENCODING : ENCODING) + "\n" + puzzleToFacts(p, mirrors);
 
   // skip horizons the relaxed distance already rules out
-  const lb = relaxedDistanceTo(new Geometry(p), p.target.y * p.width + p.target.x);
-  const cells = robotCells(p);
-  const relevant = p.target.robot === null ? cells : [cells[p.target.robot]];
-  const first = Math.max(1, Math.min(...relevant.map((c) => lb[c])));
-  if (first >= RELAXED_INF) return { moves: null, optimal: true, detail: "target unreachable" };
+  let first = 1;
+  if (mirrors.length === 0) {
+    const lb = relaxedDistanceTo(new Geometry(p), p.target.y * p.width + p.target.x);
+    const cells = robotCells(p);
+    const relevant = p.target.robot === null ? cells : [cells[p.target.robot]];
+    first = Math.max(1, Math.min(...relevant.map((c) => lb[c])));
+    if (first >= RELAXED_INF) return { moves: null, optimal: true, detail: "target unreachable" };
+  }
 
   for (let horizon = first; horizon <= maxMoves; horizon++) {
     const left = deadline - Date.now();

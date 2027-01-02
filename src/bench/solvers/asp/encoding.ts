@@ -13,8 +13,9 @@
  *   barrier(X,Y,DX,DY).      % cannot leave (X,Y) towards (DX,DY): wall or edge
  *   target(R,X,Y). | target_any(X,Y).
  *   lb(X,Y,D).               % relaxed distance to the target, see below
+ *   mirror(X,Y,Lean,C).      % only with mirrors: C is the robot that passes through, -1 for none
  */
-export const ENCODING = String.raw`
+const COMMON = String.raw`
 #const horizon = 1.
 time(1..horizon).
 dir(0,-1). dir(1,0). dir(0,1). dir(-1,0).
@@ -27,13 +28,6 @@ moving(R,T) :- move(R,_,_,T).
 % cells occupied by the robots that stand still in this step
 blocked(X,Y,T) :- pos(Q,X,Y,T-1), time(T), not moving(Q,T).
 
-% the moving robot sweeps along its line until a barrier or a robot
-reach(R,X,Y,T) :- move(R,_,_,T), pos(R,X,Y,T-1).
-reach(R,X+DX,Y+DY,T) :- reach(R,X,Y,T), move(R,DX,DY,T),
-                        not barrier(X,Y,DX,DY), not blocked(X+DX,Y+DY,T).
-
-% it stops at the last reached cell
-pos(R,X,Y,T) :- reach(R,X,Y,T), move(R,DX,DY,T), not reach(R,X+DX,Y+DY,T).
 pos(R,X,Y,T) :- pos(R,X,Y,T-1), time(T), not moving(R,T).
 
 % pruning: a move must change the robot's position
@@ -42,6 +36,19 @@ pos(R,X,Y,T) :- pos(R,X,Y,T-1), time(T), not moving(R,T).
 % (the whole configuration would repeat)
 :- move(R,DX,DY,T), move(R,-DX,-DY,T-1), pos(R,X,Y,T), pos(R,X,Y,T-2).
 
+`;
+
+const SLIDE = String.raw`
+% the moving robot sweeps along its line until a barrier or a robot
+reach(R,X,Y,T) :- move(R,_,_,T), pos(R,X,Y,T-1).
+reach(R,X+DX,Y+DY,T) :- reach(R,X,Y,T), move(R,DX,DY,T),
+                        not barrier(X,Y,DX,DY), not blocked(X+DX,Y+DY,T).
+
+% it stops at the last reached cell
+pos(R,X,Y,T) :- reach(R,X,Y,T), move(R,DX,DY,T), not reach(R,X+DX,Y+DY,T).
+`;
+
+const LOWER_BOUND = String.raw`
 % lower-bound pruning: lb(X,Y,D) says a robot on (X,Y) needs at least D moves
 % to reach the target even if it could stop anywhere (walls still block, other
 % robots ignored). Cells with no lb fact cannot reach the target at all.
@@ -50,10 +57,35 @@ okpos(R,T) :- pos(R,X,Y,T), stage(T), lb(X,Y,D), D <= horizon - T.
 anyok(T) :- okpos(_,T).
 :- target(R,_,_), stage(T), not okpos(R,T).
 :- target_any(_,_), stage(T), not anyok(T).
+`;
 
+const MIRROR_SLIDE = String.raw`
+% the moving robot sweeps along its line, turning on every mirror that bounces it
+bounces(R,X,Y) :- mirror(X,Y,_,C), robot(R), R != C.
+mirrorcell(X,Y) :- mirror(X,Y,_,_).
+deflect(left,0,-1,-1,0). deflect(right,0,-1,1,0).
+deflect(left,1,0,0,1).   deflect(right,1,0,0,-1).
+deflect(left,0,1,1,0).   deflect(right,0,1,-1,0).
+deflect(left,-1,0,0,-1). deflect(right,-1,0,0,1).
+
+reach(R,X,Y,DX,DY,T) :- move(R,DX,DY,T), pos(R,X,Y,T-1).
+onward(R,X,Y,DX,DY,T) :- reach(R,X,Y,DX,DY,T), not barrier(X,Y,DX,DY), not blocked(X+DX,Y+DY,T).
+reach(R,X+DX,Y+DY,DX,DY,T) :- onward(R,X,Y,DX,DY,T), not bounces(R,X+DX,Y+DY).
+reach(R,X+DX,Y+DY,NX,NY,T) :- onward(R,X,Y,DX,DY,T), bounces(R,X+DX,Y+DY),
+                              mirror(X+DX,Y+DY,L,_), deflect(L,DX,DY,NX,NY).
+
+% it stops where it can go no further, never on a mirror; an endless bounce leaves it nowhere to stop
+pos(R,X,Y,T) :- reach(R,X,Y,DX,DY,T), not onward(R,X,Y,DX,DY,T), not mirrorcell(X,Y).
+:- move(R,_,_,T), not pos(R,_,_,T).
+`;
+
+const GOAL = String.raw`
 goal :- target(R,X,Y), pos(R,X,Y,horizon).
 goal :- target_any(X,Y), pos(_,X,Y,horizon).
 :- not goal.
 
 #show move/4.
 `;
+
+export const ENCODING = COMMON + SLIDE + LOWER_BOUND + GOAL;
+export const MIRROR_ENCODING = COMMON + MIRROR_SLIDE + GOAL;

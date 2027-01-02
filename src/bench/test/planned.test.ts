@@ -37,6 +37,14 @@ describe.runIf(haveClingo)("clingo-asp", () => {
     expect(result.complete).toBe(true);
     expect(replay(puzzle, result.moves ?? []).verdict.legal).toBe(true);
   }, 240_000);
+
+  it("finds the optimal plan for a mirrored board", async () => {
+    const puzzle = await puzzleFrom("corpus/tournament", "mirror-pair-south-1-4-r4");
+    const result = await (await solver("clingo-asp")).solve(puzzle, { timeLimitMs: 120_000 });
+
+    expect(result.depth).toBe(puzzle.expected);
+    expect(replay(puzzle, result.moves ?? []).verdict.legal).toBe(true);
+  }, 240_000);
 });
 
 describe.runIf(havePlanner)("pddl-fd", () => {
@@ -52,9 +60,7 @@ describe.runIf(havePlanner)("pddl-fd", () => {
 describe("the planned solvers' scope", () => {
   it("declines a mirrored board without starting a tool", async () => {
     const puzzle = await puzzleFrom("corpus", "mirror-tangle");
-    for (const name of ["clingo-asp", "pddl-fd"]) {
-      const result = await (await solver(name)).solve(puzzle);
-      expect(result.unsupported).toMatch(/mirrors/);
-    }
+    const result = await (await solver("pddl-fd")).solve(puzzle);
+    expect(result.unsupported).toMatch(/mirrors/);
   }, 30_000);
 });

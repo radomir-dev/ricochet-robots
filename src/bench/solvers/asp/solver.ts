@@ -1,6 +1,7 @@
 import { GridSolver } from "../gridsolver";
 import { solveAsp } from "./search";
-import type { SolveOptions } from "../../../adapters/index.js";
+import type { Capabilities, SolveOptions } from "../../../adapters/index.js";
+import type { GridMirror } from "../convert";
 
 /**
  * Answer Set Programming, after Gebser, Obermeier and Schaub's *Ricochet Robots: A Transverse
@@ -10,9 +11,10 @@ import type { SolveOptions } from "../../../adapters/index.js";
  */
 export class AspSolver extends GridSolver {
   readonly name = "clingo-asp";
+  readonly capabilities: Capabilities = { mirrors: "any" };
 
-  protected async search(puzzle: Parameters<typeof solveAsp>[0], options: SolveOptions) {
-    const result = await solveAsp(puzzle, { timeoutMs: options.timeLimitMs });
+  protected async search(puzzle: Parameters<typeof solveAsp>[0], options: SolveOptions, mirrors: GridMirror[]) {
+    const result = await solveAsp(puzzle, { timeoutMs: options.timeLimitMs, mirrors });
     return { moves: result.moves, optimal: result.optimal, detail: result.detail };
   }
 }

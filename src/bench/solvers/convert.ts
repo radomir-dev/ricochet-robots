@@ -2,8 +2,17 @@ import { ROBOT_COLORS, type Puzzle, type RobotColor } from "../../core/index.js"
 import { WALL, type Puzzle as GridPuzzle } from "./srd/model";
 
 /** One of our puzzles as the grid model the vendored search solvers share. */
+export interface GridMirror {
+  x: number;
+  y: number;
+  lean: "left" | "right";
+  /** Index of the robot that passes through, -1 when every robot bounces. */
+  passes: number;
+}
+
 export interface GridView {
   puzzle: GridPuzzle;
+  mirrors: GridMirror[];
   /** The colours of the robots, in the order the grid model indexes them. */
   colours: RobotColor[];
 }
@@ -23,6 +32,11 @@ export function toGrid(puzzle: Puzzle): GridView {
   const colours = ROBOT_COLORS.filter((colour) => puzzle.robots[colour] !== undefined);
   return {
     colours,
+    mirrors: puzzle.mirrors.map((mirror) => ({
+      ...mirror.cell,
+      lean: mirror.lean,
+      passes: mirror.robot === null ? -1 : colours.indexOf(mirror.robot),
+    })),
     puzzle: {
       width: puzzle.width,
       height: puzzle.height,

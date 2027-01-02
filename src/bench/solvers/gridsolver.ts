@@ -1,4 +1,4 @@
-import { toGrid } from "./convert";
+import { toGrid, type GridMirror } from "./convert";
 import type { Puzzle } from "../../core/index.js";
 import type { Capabilities } from "../../adapters/index.js";
 import type { SolveOptions, SolveResult, Solver } from "../../adapters/index.js";
@@ -16,10 +16,11 @@ export abstract class GridSolver implements Solver {
   protected abstract search(
     puzzle: ReturnType<typeof toGrid>["puzzle"],
     options: SolveOptions,
+    mirrors: GridMirror[],
   ): Promise<{ moves: { robot: number; dir: "N" | "E" | "S" | "W" }[] | null; optimal: boolean; detail?: string }>;
 
   async solve(puzzle: Puzzle, options: SolveOptions = {}): Promise<SolveResult> {
-    if (puzzle.mirrors.length > 0) {
+    if (puzzle.mirrors.length > 0 && this.capabilities.mirrors === "none") {
       return {
         depth: -1,
         moves: null,
@@ -28,11 +29,11 @@ export abstract class GridSolver implements Solver {
       };
     }
 
-    const { puzzle: grid, colours } = toGrid(puzzle);
+    const { puzzle: grid, colours, mirrors } = toGrid(puzzle);
     const started = performance.now();
     let found: Awaited<ReturnType<GridSolver["search"]>>;
     try {
-      found = await this.search(grid, options);
+      found = await this.search(grid, options, mirrors);
     } catch (error) {
       return { depth: -1, moves: null, complete: false, unsupported: unavailable(this.name, error) };
     }
