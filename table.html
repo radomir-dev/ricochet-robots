@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#0b1017" />
+    <title>Ricochet Robots — Tournament</title>
+    <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+    <script type="module" crossorigin src="/ricochet-robots/assets/table-DZdk9Vn_.js"></script>
+    <link rel="modulepreload" crossorigin href="/ricochet-robots/assets/modulepreload-polyfill-P2Xu9kJm.js">
+    <link rel="stylesheet" crossorigin href="/ricochet-robots/assets/table-DL4vhObO.css">
+    <link rel="stylesheet" crossorigin href="/ricochet-robots/assets/styles-hW5DFkvh.css">
+  </head>
+  <body>
+    <main class="tournament">
+      <header class="tournament-head">
+        <div>
+          <h1>Tournament</h1>
+          <p id="tournament-status" class="hint">Loading…</p>
+        </div>
+        <nav class="tournament-nav">
+          <a href="./race.html">Solver race →</a>
+          <a href="./review.html">Board review →</a>
+        </nav>
+      </header>
+
+      <section class="tournament-setup">
+        <div class="t-controls">
+          <label>Games <input id="t-games" type="number" min="1" max="50" value="5" /></label>
+          <label>
+            Robots
+            <select id="t-robots">
+              <option value="5">5</option>
+              <option value="4">4</option>
+            </select>
+          </label>
+          <label class="toggle"><input id="t-mirrors" type="checkbox" /> Mirrors</label>
+          <label class="toggle"><input id="t-vortex" type="checkbox" checked /> Vortex</label>
+        </div>
+        <div class="t-actions">
+          <button id="t-start" class="primary" type="button">Start tournament</button>
+          <button id="t-stop" type="button" disabled>Stop tournament</button>
+        </div>
+      </section>
+
+      <section class="t-card">
+        <div class="t-progress-head">
+          <span id="t-progress-label">Not started</span>
+          <span id="t-progress-count" class="hint"></span>
+        </div>
+        <div class="t-progress-track"><div id="t-progress-bar" class="t-progress-fill"></div></div>
+      </section>
+
+      <section class="t-card">
+        <div class="t-standings-head">
+          <h2>Standings</h2>
+          <div class="t-round-nav">
+            <button id="t-prev" type="button" disabled>◀ Previous</button>
+            <span id="t-viewing" class="t-viewing">Live</span>
+            <button id="t-next" type="button" disabled>Next ▶</button>
+            <button id="t-live" type="button" disabled>Live</button>
+          </div>
+        </div>
+        <table class="t-grid">
+          <thead>
+            <tr>
+              <th></th>
+              <th>#</th>
+              <th>Bot</th>
+              <th>Points</th>
+              <th>Avg win time</th>
+              <th>Winning moves</th>
+              <th>Last moves</th>
+              <th>Last time</th>
+            </tr>
+          </thead>
+          <tbody id="t-standings"></tbody>
+        </table>
+        <p id="t-excluded" class="hint t-excluded" hidden></p>
+      </section>
+    </main>
+  </body>
+</html>

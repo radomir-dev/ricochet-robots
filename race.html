@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#0b1017" />
+    <title>Ricochet Robots — Solver race</title>
+    <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+    <script type="module" crossorigin src="/ricochet-robots/assets/race-Cs73-AwK.js"></script>
+    <link rel="modulepreload" crossorigin href="/ricochet-robots/assets/modulepreload-polyfill-P2Xu9kJm.js">
+    <link rel="modulepreload" crossorigin href="/ricochet-robots/assets/board-zh956LqF.js">
+    <link rel="modulepreload" crossorigin href="/ricochet-robots/assets/board-B4OlPp0C.js">
+    <link rel="modulepreload" crossorigin href="/ricochet-robots/assets/mirrorPath-zYcixiRJ.js">
+    <link rel="stylesheet" crossorigin href="/ricochet-robots/assets/board-70puVGZo.css">
+    <link rel="stylesheet" crossorigin href="/ricochet-robots/assets/race-DlayDzsM.css">
+    <link rel="stylesheet" crossorigin href="/ricochet-robots/assets/styles-hW5DFkvh.css">
+  </head>
+  <body>
+    <main class="race">
+      <header class="race-head">
+        <div class="race-title">
+          <h1>Solver race</h1>
+          <p id="race-board-label" class="hint">Loading samples…</p>
+        </div>
+        <div class="race-nav">
+          <label for="sample-select" class="hint">Board</label>
+          <select id="sample-select" class="race-sample" aria-label="Board"></select>
+          <a href="./review.html">Board review →</a>
+        </div>
+      </header>
+      <section class="race-layout">
+        <div class="race-left">
+          <div id="race-board" class="race-board"></div>
+          <div class="race-player-wrap">
+            <section id="race-player" class="playback race-player" hidden>
+              <button class="player-reset" type="button" title="Back to the start"></button>
+              <button class="player-prev" type="button" title="Previous move"></button>
+              <button class="player-play" type="button" title="Play the solution"></button>
+              <button class="player-next" type="button" title="Next move"></button>
+              <span class="hint player-count">0 / 0</span>
+              <ol class="steps player-steps"></ol>
+              <p id="race-player-meta" class="hint race-player-meta"></p>
+              <p id="race-credit" class="credit solver-credit"></p>
+            </section>
+            <p id="race-player-hint" class="hint">Loading board…</p>
+          </div>
+        </div>
+        <div class="race-right">
+          <div class="race-bar">
+            <button id="race-start" class="primary race-start" type="button" disabled>Start</button>
+            <span id="race-progress" class="hint"></span>
+          </div>
+          <p id="race-message" class="hint race-message" hidden></p>
+          <div id="race-cards" class="race-cards" aria-live="polite"></div>
+        </div>
+      </section>
+    </main>
+  </body>
+</html>

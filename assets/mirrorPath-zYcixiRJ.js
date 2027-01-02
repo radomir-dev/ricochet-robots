@@ -1,0 +1,1 @@
+import{s as e}from"./board-zh956LqF.js";function t(t){let n=new Map;return t.forEach((t,r)=>{for(let i of t.mirrors){let t=e(i.x,i.y,r),a=(r&1)==1?!i.left:i.left;n.set(`${t.x},${t.y}`,{cell:t,left:a,colour:i.color})}}),n}export{t};
