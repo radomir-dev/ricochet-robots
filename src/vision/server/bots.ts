@@ -175,7 +175,9 @@ export async function solveWithBot(request: SolveRequest, solverId: string): Pro
   }
 
   try {
+    const started = performance.now();
     const result = await solver.solve(solverPuzzle, { timeLimitMs: BOT_TIMEOUT_MS });
+    const elapsed = performance.now() - started;
     if (result.unsupported) {
       return { solver: solverId, link: null, solution: null, adapted, unsupported: result.unsupported };
     }
@@ -187,7 +189,7 @@ export async function solveWithBot(request: SolveRequest, solverId: string): Pro
         adapted,
         depth: result.depth,
         states: result.states,
-        timeMs: result.timeMs,
+        timeMs: result.timeMs ?? elapsed,
         complete: result.complete,
       };
     }
@@ -201,7 +203,7 @@ export async function solveWithBot(request: SolveRequest, solverId: string): Pro
       solution: solutionOf(puzzle, result.moves),
       depth: result.depth,
       states: result.states,
-      timeMs: result.timeMs,
+      timeMs: result.timeMs ?? elapsed,
       complete: result.complete,
       adapted,
     };

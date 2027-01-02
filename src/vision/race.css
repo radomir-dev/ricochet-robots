@@ -1,0 +1,255 @@
+main.race {
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 14px 22px 32px;
+}
+
+.race-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px 20px;
+  margin-bottom: 24px;
+}
+
+.race-head h1 {
+  margin: 0 0 4px;
+  font-size: 20px;
+  line-height: 1.2;
+}
+
+.race-title {
+  min-width: 0;
+}
+
+.race-nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.race-nav a {
+  color: var(--accent);
+  text-decoration: none;
+}
+
+.race-nav a:hover {
+  text-decoration: underline;
+}
+
+.race-sample {
+  max-width: 300px;
+  height: 34px;
+  padding: 0 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+}
+
+.race-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(340px, 460px);
+  gap: 28px;
+  align-items: start;
+}
+
+.race-left {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
+.race-board {
+  width: min(100%, 60vh);
+  max-width: 600px;
+  margin: 0 auto;
+  pointer-events: none;
+}
+
+.race-board .html-board {
+  width: 100%;
+}
+
+.race-player-wrap {
+  min-height: 210px;
+}
+
+.race-player {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 0;
+  padding: 10px 12px 12px;
+  border: 1px solid rgb(148 163 184 / 16%);
+  border-radius: 12px;
+}
+
+.race-player[hidden] {
+  display: none;
+}
+
+.race-player button {
+  width: 52px;
+  min-width: 52px;
+  height: 46px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+}
+
+.race-player button svg {
+  width: 16px;
+  height: 16px;
+  display: block;
+  fill: currentcolor;
+}
+
+.race-player .player-steps {
+  flex: 1 1 100%;
+  display: grid;
+  grid-template-columns: repeat(2, max-content);
+  grid-template-rows: repeat(var(--step-rows, 1), auto);
+  grid-auto-flow: column;
+  column-gap: 18px;
+  justify-content: start;
+  font-size: 16px;
+}
+
+.race-player .race-player-meta {
+  flex: 1 1 100%;
+  margin: 4px 0 0;
+  font-size: 12px;
+}
+
+.race-player .solver-credit {
+  flex: 1 1 100%;
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.race-right {
+  min-width: 0;
+}
+
+.race-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.race-start {
+  height: 38px;
+  padding: 0 20px;
+  font-size: 15px;
+}
+
+.race-message {
+  margin: 0 0 12px;
+  color: #fca5a5;
+}
+
+.race-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 10px;
+}
+
+.racer-card {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 7px;
+  min-height: 76px;
+  padding: 10px 12px;
+  text-align: left;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel);
+  color: var(--text);
+  cursor: default;
+}
+
+.racer-card.clickable {
+  cursor: pointer;
+}
+
+.racer-card.clickable:hover {
+  border-color: var(--accent);
+}
+
+.racer-card.selected {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent) inset;
+}
+
+.racer-card.unavailable,
+.racer-card.empty,
+.racer-card.error {
+  opacity: 0.52;
+}
+
+.racer-card.thinking {
+  border-color: rgb(56 189 248 / 45%);
+}
+
+.racer-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.racer-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.racer-time {
+  flex: none;
+  color: var(--muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.racer-status {
+  min-height: 1.3em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.racer-card.done .racer-status {
+  color: var(--text);
+  font-size: 13px;
+}
+
+.racer-card.thinking .racer-status {
+  color: var(--accent);
+}
+
+@media (max-width: 900px) {
+  .race-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .race-board {
+    width: min(100%, 64vh);
+  }
+}

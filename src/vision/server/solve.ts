@@ -74,6 +74,14 @@ export async function solveBoard(request: SolveRequest): Promise<unknown> {
   if (!complete) return { targets, link: null, solution: null, missing: true };
 
   const link = solverLink(board, quarters, chosen);
+  const started = performance.now();
   const solution = link ? await solveWithReference(link.split("#s=")[1]) : null;
-  return { targets, link, solution: solution ? withPaths(board, quarters, solution) : null, missing: false };
+  const timeMs = link ? performance.now() - started : undefined;
+  return {
+    targets,
+    link,
+    solution: solution ? withPaths(board, quarters, solution) : null,
+    missing: false,
+    timeMs,
+  };
 }

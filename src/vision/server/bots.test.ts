@@ -44,6 +44,7 @@ describe("review bots", () => {
       ],
     });
     expect(result.solution?.steps[0]?.robots.red).toEqual({ x: 1, y: 0 });
+    expect(typeof result.timeMs).toBe("number");
   });
 
   it("excludes solvers that cannot handle mirrors based on the quarters", async () => {
