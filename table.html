@@ -21,34 +21,30 @@
       </header>
 
       <section class="tournament-setup">
-        <label>Games <input id="t-games" type="number" min="1" max="50" value="5" /></label>
-        <label>
-          Robots
-          <select id="t-robots">
-            <option value="5">5</option>
-            <option value="4">4</option>
-          </select>
-        </label>
-        <label class="toggle"><input id="t-mirrors" type="checkbox" /> Mirrors</label>
-        <label class="toggle"><input id="t-vortex" type="checkbox" checked /> Vortex</label>
-        <label>
-          After first solution
-          <select id="t-timer">
-            <option value="5">5 s</option>
-            <option value="10" selected>10 s</option>
-            <option value="20">20 s</option>
-          </select>
-        </label>
-        <button id="t-start" class="primary" type="button">Start tournament</button>
-        <button id="t-stop" type="button" disabled>Stop tournament</button>
-      </section>
-
-      <section class="t-card">
-        <div class="t-bots-head">
-          <h2>Bots</h2>
-          <span class="hint">Unchecked bots sit out.</span>
+        <div class="t-controls">
+          <label>Games <input id="t-games" type="number" min="1" max="50" value="5" /></label>
+          <label>
+            Robots
+            <select id="t-robots">
+              <option value="5">5</option>
+              <option value="4">4</option>
+            </select>
+          </label>
+          <label class="toggle"><input id="t-mirrors" type="checkbox" /> Mirrors</label>
+          <label class="toggle"><input id="t-vortex" type="checkbox" checked /> Vortex</label>
+          <label>
+            After first solution
+            <select id="t-timer">
+              <option value="5">5 s</option>
+              <option value="10" selected>10 s</option>
+              <option value="20">20 s</option>
+            </select>
+          </label>
         </div>
-        <div id="t-bots" class="t-bots"></div>
+        <div class="t-actions">
+          <button id="t-start" class="primary" type="button">Start tournament</button>
+          <button id="t-stop" type="button" disabled>Stop tournament</button>
+        </div>
       </section>
 
       <section class="t-card">
@@ -64,6 +60,7 @@
         <table class="t-grid">
           <thead>
             <tr>
+              <th></th>
               <th>#</th>
               <th>Bot</th>
               <th>Points</th>

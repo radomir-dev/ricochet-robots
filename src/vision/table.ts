@@ -52,7 +52,6 @@ const timerSelect = required<HTMLSelectElement>("#t-timer");
 const progressLabel = required<HTMLSpanElement>("#t-progress-label");
 const progressCount = required<HTMLSpanElement>("#t-progress-count");
 const progressBar = required<HTMLDivElement>("#t-progress-bar");
-const botsHost = required<HTMLDivElement>("#t-bots");
 const standingsBody = required<HTMLTableSectionElement>("#t-standings");
 const excludedLine = required<HTMLParagraphElement>("#t-excluded");
 const roundSummary = required<HTMLParagraphElement>("#t-round-summary");
@@ -60,7 +59,8 @@ const roundResults = required<HTMLDivElement>("#t-round-results");
 const gamesList = required<HTMLOListElement>("#t-games");
 
 let settingsLoaded = false;
-let rosterBuilt = false;
+let selectionLoaded = false;
+let selected = new Set<string>();
 
 function required<T extends Element>(selector: string): T {
   const element = document.querySelector<T>(selector);
@@ -87,12 +87,16 @@ function render(next: Snapshot): void {
     vortexInput.checked = next.config.vortex;
     timerSelect.value = String(next.config.timerSeconds);
   }
+  if (!selectionLoaded && next.roster.length > 0) {
+    selectionLoaded = true;
+    const enabled = next.config?.bots ?? next.roster.map((entry) => entry.id);
+    selected = new Set(enabled);
+  }
   const running = next.status === "running";
   startButton.disabled = running;
   startButton.textContent = running ? "Running…" : next.status === "idle" ? "Start tournament" : "Start new tournament";
   stopButton.disabled = !running || next.stopping;
   stopButton.textContent = next.stopping ? "Stopping…" : "Stop tournament";
-  renderRoster(next, running);
   renderProgress(next);
   renderStandings(next);
   renderRound(next);
@@ -111,27 +115,8 @@ function render(next: Snapshot): void {
             : "Choose a variant and start.";
 }
 
-function renderRoster(next: Snapshot, running: boolean): void {
-  if (!rosterBuilt && next.roster.length > 0) {
-    rosterBuilt = true;
-    const enabled = new Set(next.config?.bots ?? next.roster.map((entry) => entry.id));
-    for (const entry of next.roster) {
-      const label = document.createElement("label");
-      const box = document.createElement("input");
-      box.type = "checkbox";
-      box.value = entry.id;
-      box.checked = enabled.has(entry.id);
-      const name = document.createElement("span");
-      name.textContent = entry.name;
-      label.append(box, name);
-      botsHost.append(label);
-    }
-  }
-  for (const box of botsHost.querySelectorAll<HTMLInputElement>("input")) box.disabled = running;
-}
-
 function selectedBots(): string[] {
-  return [...botsHost.querySelectorAll<HTMLInputElement>("input:checked")].map((box) => box.value);
+  return [...selected];
 }
 
 function renderProgress(next: Snapshot): void {
@@ -158,26 +143,50 @@ function renderProgress(next: Snapshot): void {
 
 function renderStandings(next: Snapshot): void {
   standingsBody.replaceChildren();
-  if (next.standings.length === 0) {
+  if (next.roster.length === 0) {
     const row = document.createElement("tr");
     const cell = document.createElement("td");
-    cell.colSpan = 5;
+    cell.colSpan = 6;
     cell.className = "hint";
-    cell.textContent = next.status === "idle" ? "Start a tournament to see points." : "Loading bots…";
+    cell.textContent = "Loading bots…";
     row.append(cell);
     standingsBody.append(row);
+    return;
   }
-  next.standings.forEach((standing, index) => {
+  const running = next.status === "running";
+  const standings = new Map(next.standings.map((entry) => [entry.id, entry]));
+  const ordered = [
+    ...next.standings.map((entry) => next.roster.find((bot) => bot.id === entry.id)).filter(Boolean),
+    ...next.roster.filter((entry) => !standings.has(entry.id)),
+  ] as Snapshot["roster"];
+  ordered.forEach((bot) => {
+    const standing = standings.get(bot.id);
+    const rank = standing ? next.standings.findIndex((entry) => entry.id === bot.id) + 1 : 0;
     const row = document.createElement("tr");
-    if (index === 0 && standing.points > 0) row.className = "leader";
-    const average = standing.points > 0 ? `${(standing.totalTimeMs / standing.points).toFixed(1)} ms` : "—";
-    for (const value of [
-      String(index + 1),
-      standing.name,
-      String(standing.points),
+    if (rank === 1 && (standing?.points ?? 0) > 0) row.className = "leader";
+
+    const checkCell = document.createElement("td");
+    const box = document.createElement("input");
+    box.type = "checkbox";
+    box.checked = selected.has(bot.id);
+    box.disabled = running;
+    box.setAttribute("aria-label", `Play ${bot.name}`);
+    box.addEventListener("change", () => {
+      if (box.checked) selected.add(bot.id);
+      else selected.delete(bot.id);
+    });
+    checkCell.append(box);
+    row.append(checkCell);
+
+    const average = standing && standing.points > 0 ? `${(standing.totalTimeMs / standing.points).toFixed(1)} ms` : "—";
+    const values = [
+      rank > 0 ? String(rank) : "—",
+      bot.name,
+      String(standing?.points ?? 0),
       average,
-      standing.points > 0 ? String(standing.totalMoves) : "—",
-    ]) {
+      standing && standing.points > 0 ? String(standing.totalMoves) : "—",
+    ];
+    for (const value of values) {
       const cell = document.createElement("td");
       cell.textContent = value;
       row.append(cell);

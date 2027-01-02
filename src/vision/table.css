@@ -44,6 +44,21 @@
   border-radius: 12px;
 }
 
+.t-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 16px;
+  min-width: 0;
+}
+
+.t-actions {
+  display: flex;
+  flex-shrink: 0;
+  gap: 8px;
+  margin-left: auto;
+}
+
 .tournament-setup label {
   display: inline-flex;
   align-items: center;
@@ -71,12 +86,25 @@
   margin: 0;
 }
 
-.tournament-setup button {
+.t-actions button {
+  width: 190px;
   height: 30px;
+  padding: 0 10px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.tournament-setup #t-start {
-  margin-left: auto;
+@media (max-width: 560px) {
+  .t-actions {
+    width: 100%;
+    margin-left: 0;
+  }
+
+  .t-actions button {
+    flex: 1 1 0;
+    width: auto;
+  }
 }
 
 .t-card {
@@ -134,10 +162,20 @@
   font-weight: 600;
 }
 
-.t-grid td:nth-child(n + 3),
-.t-grid th:nth-child(n + 3) {
+.t-grid td:nth-child(n + 4),
+.t-grid th:nth-child(n + 4) {
   text-align: right;
   font-variant-numeric: tabular-nums;
+}
+
+.t-grid td:first-child,
+.t-grid th:first-child {
+  width: 28px;
+  padding-right: 0;
+}
+
+.t-grid input[type="checkbox"] {
+  margin: 0;
 }
 
 .t-grid tr:last-child td {
@@ -147,35 +185,6 @@
 .t-grid tr.leader td {
   color: var(--text);
   font-weight: 700;
-}
-
-.t-bots-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 4px 12px;
-  margin-bottom: 8px;
-}
-
-.t-bots-head h2 {
-  margin: 0;
-}
-
-.t-bots {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
-  gap: 4px 14px;
-  font-size: 13px;
-}
-
-.t-bots label {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.t-bots input {
-  margin: 0;
 }
 
 .t-excluded {
