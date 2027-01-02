@@ -34,7 +34,7 @@ interface Step {
 export class SubgoalSolver implements Solver {
   readonly name = "subgoal-decomposition";
   readonly version = "0.1.0";
-  readonly capabilities = { robots: { max: 5 }, mirrors: "none" as const, maxSize: "16x16" };
+  readonly capabilities = { robots: { max: 5 }, mirrors: "none" as const, maxSize: "16x16", anyTarget: false };
 
   async solve(puzzle: Puzzle, options: SolveOptions = {}): Promise<SolveResult> {
     const started = performance.now();
