@@ -15,6 +15,7 @@ export interface TournamentConfig {
   mirrors: boolean;
   vortex: boolean;
   timerSeconds: number;
+  bots: string[];
 }
 
 export interface GameBoard {

@@ -73,6 +73,9 @@
 
 .tournament-setup button {
   height: 30px;
+}
+
+.tournament-setup #t-start {
   margin-left: auto;
 }
 
@@ -144,6 +147,35 @@
 .t-grid tr.leader td {
   color: var(--text);
   font-weight: 700;
+}
+
+.t-bots-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  margin-bottom: 8px;
+}
+
+.t-bots-head h2 {
+  margin: 0;
+}
+
+.t-bots {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 4px 14px;
+  font-size: 13px;
+}
+
+.t-bots label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.t-bots input {
+  margin: 0;
 }
 
 .t-excluded {

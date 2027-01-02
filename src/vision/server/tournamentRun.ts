@@ -19,18 +19,21 @@ export async function playRound(
   target: BoardTarget,
   game: number,
   round: number,
-): Promise<{ summary: RoundSummary; winner: InternalResult | null }> {
+  cancelled: () => boolean,
+): Promise<{ summary: RoundSummary | null; winner: InternalResult | null }> {
   const puzzle = corePuzzle(board, target);
   const results: InternalResult[] = [];
   let deadline: number | null = null;
 
   for (const bot of participants) {
+    if (cancelled()) return { summary: null, winner: null };
     const remaining = deadline === null ? DEFAULT_TIMEOUT_MS : deadline - performance.now();
     if (remaining <= 0) {
       results.push({ solver: bot.id, outcome: "skipped", note: "time limit after first solution" });
       continue;
     }
     const result = await runBot(bot.id, board, target, Math.max(1, Math.floor(remaining)), puzzle);
+    if (cancelled()) return { summary: null, winner: null };
     results.push(result);
     if (result.outcome === "ok" && deadline === null) deadline = performance.now() + timerSeconds * 1000;
   }

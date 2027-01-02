@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { boardMirrors } from "../cv/index.js";
-import { chooseWinner } from "./tournament";
+import { chooseWinner, TOURNAMENT_ROSTER } from "./tournament";
 import { drawGame, type TournamentConfig } from "./tournamentBoard";
 
 function seeded(seed: number): () => number {
@@ -12,7 +12,15 @@ function seeded(seed: number): () => number {
 }
 
 function config(overrides: Partial<TournamentConfig> = {}): TournamentConfig {
-  return { games: 1, robots: 5, mirrors: false, vortex: true, timerSeconds: 10, ...overrides };
+  return {
+    games: 1,
+    robots: 5,
+    mirrors: false,
+    vortex: true,
+    timerSeconds: 10,
+    bots: TOURNAMENT_ROSTER,
+    ...overrides,
+  };
 }
 
 describe("tournament board draw", () => {

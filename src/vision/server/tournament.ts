@@ -23,10 +23,15 @@ export const TOURNAMENT_ROSTER = [
 ];
 
 interface TournamentState extends Omit<Snapshot, "status"> {
-  status: "running" | "finished" | "error";
+  status: "running" | "finished" | "cancelled" | "error";
 }
 
+const ROSTER_NAMES: Record<string, string> = { kevincox: "Kevin Cox" };
 let current: TournamentState | null = null;
+
+function rosterList(): Snapshot["roster"] {
+  return TOURNAMENT_ROSTER.map((id) => ({ id, name: ROSTER_NAMES[id] ?? id }));
+}
 
 export function startTournament(raw: Partial<TournamentConfig>): Snapshot {
   if (current?.status === "running") throw new Error("A tournament is already running");
@@ -35,10 +40,12 @@ export function startTournament(raw: Partial<TournamentConfig>): Snapshot {
     status: "running",
     config,
     startedAt: new Date().toISOString(),
+    stopping: false,
     progress: { game: 1, games: config.games, round: 0, rounds: config.vortex ? 17 : 16, target: "" },
     roundsPerGame: config.vortex ? 17 : 16,
     participants: [],
     excluded: [],
+    roster: rosterList(),
     standings: [],
     lastRound: null,
     games: [],
@@ -50,6 +57,11 @@ export function startTournament(raw: Partial<TournamentConfig>): Snapshot {
     state.error = error instanceof Error ? error.message : String(error);
   });
   return snapshot(state);
+}
+
+export function stopTournament(): Snapshot {
+  if (current?.status === "running") current.stopping = true;
+  return current ? snapshot(current) : emptySnapshot();
 }
 
 export function tournamentStatus(): Snapshot {
@@ -64,17 +76,29 @@ function normalizeConfig(raw: Partial<TournamentConfig>): TournamentConfig {
   if (robots !== 4 && robots !== 5) throw new Error("robots must be 4 or 5");
   if (!Number.isInteger(timerSeconds) || timerSeconds < 1 || timerSeconds > 300)
     throw new Error("timerSeconds must be an integer from 1 to 300");
-  return { games, robots, mirrors: Boolean(raw.mirrors), vortex: Boolean(raw.vortex), timerSeconds };
+  const bots = raw.bots ?? TOURNAMENT_ROSTER;
+  if (!Array.isArray(bots) || bots.length === 0 || bots.some((id) => !TOURNAMENT_ROSTER.includes(id)))
+    throw new Error("bots must be a non-empty list from the roster");
+  return {
+    games,
+    robots,
+    mirrors: Boolean(raw.mirrors),
+    vortex: Boolean(raw.vortex),
+    timerSeconds,
+    bots: [...new Set(bots)],
+  };
 }
 
 function emptySnapshot(): Snapshot {
   return {
     status: "idle",
     config: null,
+    stopping: false,
     progress: { game: 1, games: 5, round: 0, rounds: 17, target: "" },
     roundsPerGame: 0,
     participants: [],
     excluded: [],
+    roster: rosterList(),
     standings: [],
     lastRound: null,
     games: [],
@@ -90,11 +114,19 @@ async function run(state: TournamentState): Promise<void> {
   state.roundsPerGame = board.targets.length;
   await loadParticipants(state, board);
   await warmUp(state.participants);
+  let cancelled = false;
   for (let game = 0; game < state.config!.games; game++) {
+    if (state.stopping || cancelled) {
+      cancelled = true;
+      break;
+    }
     if (game > 0) board = drawGame(state.config!);
-    state.games.push({ index: game + 1, quarters: board.quarters.map((q) => q.id), winner: null, points: {} });
     const gamePoints = new Map<string, number>();
     for (let round = 0; round < board.targets.length; round++) {
+      if (state.stopping) {
+        cancelled = true;
+        break;
+      }
       const target = board.targets[round];
       state.progress = {
         game: game + 1,
@@ -110,7 +142,12 @@ async function run(state: TournamentState): Promise<void> {
         target,
         game + 1,
         round + 1,
+        () => state.stopping,
       );
+      if (!played.summary) {
+        cancelled = true;
+        break;
+      }
       state.lastRound = played.summary;
       if (played.winner) {
         award(state, gamePoints, played.winner);
@@ -118,12 +155,17 @@ async function run(state: TournamentState): Promise<void> {
       }
       await yieldToEventLoop();
     }
-    const summary = state.games[state.games.length - 1];
-    summary.points = Object.fromEntries(gamePoints);
-    summary.winner = uniqueLeader(gamePoints, state.standings);
+    if (cancelled) break;
+    state.games.push({
+      index: game + 1,
+      quarters: board.quarters.map((q) => q.id),
+      winner: uniqueLeader(gamePoints, state.standings),
+      points: Object.fromEntries(gamePoints),
+    });
     state.standings.sort(compareStandings);
   }
-  state.status = "finished";
+  state.stopping = false;
+  state.status = cancelled ? "cancelled" : "finished";
   state.finishedAt = new Date().toISOString();
 }
 
@@ -141,11 +183,12 @@ async function loadParticipants(state: TournamentState, board: GameBoard): Promi
   const request = requestFor(board, board.targets[0]);
   const { bots } = await listBots(request);
   const byId = new Map(bots.map((bot) => [bot.id, bot]));
-  state.participants = TOURNAMENT_ROSTER.flatMap((id) => {
+  const enabled = TOURNAMENT_ROSTER.filter((id) => state.config?.bots.includes(id));
+  state.participants = enabled.flatMap((id) => {
     const bot = byId.get(id);
     return bot?.compatible ? [{ id, name: bot.name, adapted: Boolean(bot.adapted) }] : [];
   });
-  state.excluded = TOURNAMENT_ROSTER.flatMap((id) => {
+  state.excluded = enabled.flatMap((id) => {
     const bot = byId.get(id);
     return bot?.compatible ? [] : [{ id, reason: bot?.reason ?? "unavailable" }];
   });

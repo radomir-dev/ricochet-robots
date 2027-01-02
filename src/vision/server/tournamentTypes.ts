@@ -46,15 +46,17 @@ export interface GameSummary {
 }
 
 export interface Snapshot {
-  status: "idle" | "running" | "finished" | "error";
+  status: "idle" | "running" | "finished" | "cancelled" | "error";
   config: TournamentConfig | null;
   startedAt?: string;
   finishedAt?: string;
+  stopping: boolean;
   error?: string;
   progress: { game: number; games: number; round: number; rounds: number; target: string };
   roundsPerGame: number;
   participants: Array<{ id: string; name: string; adapted: boolean }>;
   excluded: Array<{ id: string; reason: string }>;
+  roster: Array<{ id: string; name: string }>;
   standings: Standing[];
   lastRound: RoundSummary | null;
   games: GameSummary[];

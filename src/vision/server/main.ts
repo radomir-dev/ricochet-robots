@@ -7,7 +7,7 @@ import path from "node:path";
 import { scanImage } from "./scan";
 import { solveBoard, type SolveRequest } from "./solve";
 import { listBots } from "./bots";
-import { startTournament, tournamentStatus } from "./tournament";
+import { startTournament, stopTournament, tournamentStatus } from "./tournament";
 import { ROOT, deleteSample, imageFile, isImageName, listSamples, readNotes, saveUpload, writeNote } from "./store";
 
 const PORT = Number(process.env.PORT ?? 5175);
@@ -43,6 +43,7 @@ const ROUTES: Route[] = [
   { path: "/api/bots", method: "POST", run: bots },
   { path: "/api/tournament/status", method: "GET", run: async (_req, res) => json(res, tournamentStatus()) },
   { path: "/api/tournament/start", method: "POST", run: startTour },
+  { path: "/api/tournament/stop", method: "POST", run: async (_req, res) => json(res, stopTournament()) },
 ];
 
 async function handle(req: Req, res: Res): Promise<void> {

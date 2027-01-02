@@ -11,13 +11,22 @@ interface RoundResult {
 }
 
 interface Snapshot {
-  status: "idle" | "running" | "finished" | "error";
-  config: { games: number; robots: 4 | 5; mirrors: boolean; vortex: boolean; timerSeconds: number } | null;
+  status: "idle" | "running" | "finished" | "cancelled" | "error";
+  stopping: boolean;
+  config: {
+    games: number;
+    robots: 4 | 5;
+    mirrors: boolean;
+    vortex: boolean;
+    timerSeconds: number;
+    bots: string[];
+  } | null;
   error?: string;
   progress: { game: number; games: number; round: number; rounds: number; target: string };
   roundsPerGame: number;
   participants: Array<{ id: string; name: string; adapted: boolean }>;
   excluded: Array<{ id: string; reason: string }>;
+  roster: Array<{ id: string; name: string }>;
   standings: Array<{ id: string; name: string; points: number; totalMoves: number; totalTimeMs: number }>;
   lastRound: {
     game: number;
@@ -34,6 +43,7 @@ interface Snapshot {
 
 const statusLine = required<HTMLParagraphElement>("#tournament-status");
 const startButton = required<HTMLButtonElement>("#t-start");
+const stopButton = required<HTMLButtonElement>("#t-stop");
 const gamesInput = required<HTMLInputElement>("#t-games");
 const robotsSelect = required<HTMLSelectElement>("#t-robots");
 const mirrorsInput = required<HTMLInputElement>("#t-mirrors");
@@ -42,6 +52,7 @@ const timerSelect = required<HTMLSelectElement>("#t-timer");
 const progressLabel = required<HTMLSpanElement>("#t-progress-label");
 const progressCount = required<HTMLSpanElement>("#t-progress-count");
 const progressBar = required<HTMLDivElement>("#t-progress-bar");
+const botsHost = required<HTMLDivElement>("#t-bots");
 const standingsBody = required<HTMLTableSectionElement>("#t-standings");
 const excludedLine = required<HTMLParagraphElement>("#t-excluded");
 const roundSummary = required<HTMLParagraphElement>("#t-round-summary");
@@ -49,6 +60,7 @@ const roundResults = required<HTMLDivElement>("#t-round-results");
 const gamesList = required<HTMLOListElement>("#t-games");
 
 let settingsLoaded = false;
+let rosterBuilt = false;
 
 function required<T extends Element>(selector: string): T {
   const element = document.querySelector<T>(selector);
@@ -78,6 +90,9 @@ function render(next: Snapshot): void {
   const running = next.status === "running";
   startButton.disabled = running;
   startButton.textContent = running ? "Running…" : next.status === "idle" ? "Start tournament" : "Start new tournament";
+  stopButton.disabled = !running || next.stopping;
+  stopButton.textContent = next.stopping ? "Stopping…" : "Stop tournament";
+  renderRoster(next, running);
   renderProgress(next);
   renderStandings(next);
   renderRound(next);
@@ -87,9 +102,36 @@ function render(next: Snapshot): void {
       ? `Error: ${next.error ?? "unknown"}`
       : next.status === "finished"
         ? "Finished."
-        : running
-          ? "Running…"
-          : "Choose a variant and start.";
+        : next.status === "cancelled"
+          ? "Stopped."
+          : running
+            ? next.stopping
+              ? "Stopping…"
+              : "Running…"
+            : "Choose a variant and start.";
+}
+
+function renderRoster(next: Snapshot, running: boolean): void {
+  if (!rosterBuilt && next.roster.length > 0) {
+    rosterBuilt = true;
+    const enabled = new Set(next.config?.bots ?? next.roster.map((entry) => entry.id));
+    for (const entry of next.roster) {
+      const label = document.createElement("label");
+      const box = document.createElement("input");
+      box.type = "checkbox";
+      box.value = entry.id;
+      box.checked = enabled.has(entry.id);
+      const name = document.createElement("span");
+      name.textContent = entry.name;
+      label.append(box, name);
+      botsHost.append(label);
+    }
+  }
+  for (const box of botsHost.querySelectorAll<HTMLInputElement>("input")) box.disabled = running;
+}
+
+function selectedBots(): string[] {
+  return [...botsHost.querySelectorAll<HTMLInputElement>("input:checked")].map((box) => box.value);
 }
 
 function renderProgress(next: Snapshot): void {
@@ -105,6 +147,8 @@ function renderProgress(next: Snapshot): void {
   progressCount.textContent = `${done} / ${total} rounds`;
   if (next.status === "finished") {
     progressLabel.textContent = `Finished — ${next.config.games} game${next.config.games === 1 ? "" : "s"}`;
+  } else if (next.status === "cancelled") {
+    progressLabel.textContent = `Stopped — game ${next.progress.game} / ${next.progress.games}, round ${next.progress.round} / ${next.progress.rounds}`;
   } else if (next.progress.round === 0) {
     progressLabel.textContent = "Preparing bots…";
   } else {
@@ -214,6 +258,11 @@ function nameOf(next: Snapshot, id: string): string {
 }
 
 startButton.addEventListener("click", async () => {
+  const bots = selectedBots();
+  if (bots.length === 0) {
+    statusLine.textContent = "Select at least one bot.";
+    return;
+  }
   startButton.disabled = true;
   statusLine.textContent = "Starting…";
   try {
@@ -226,6 +275,7 @@ startButton.addEventListener("click", async () => {
         mirrors: mirrorsInput.checked,
         vortex: vortexInput.checked,
         timerSeconds: Number(timerSelect.value),
+        bots,
       }),
     });
     if (!response.ok) throw new Error(await response.text());
@@ -234,6 +284,17 @@ startButton.addEventListener("click", async () => {
   } catch (error) {
     statusLine.textContent = `Cannot start: ${error instanceof Error ? error.message : String(error)}`;
     startButton.disabled = false;
+  }
+});
+
+stopButton.addEventListener("click", async () => {
+  stopButton.disabled = true;
+  try {
+    const response = await fetch("/api/tournament/stop", { method: "POST" });
+    if (!response.ok) throw new Error(await response.text());
+    render((await response.json()) as Snapshot);
+  } catch (error) {
+    statusLine.textContent = `Cannot stop: ${error instanceof Error ? error.message : String(error)}`;
   }
 });
 
