@@ -211,13 +211,14 @@ function emptyRobots(): Board["robots"] {
 }
 
 const API_TIMEOUT = 30_000;
+const BOT_API_TIMEOUT = 70_000;
 
-async function api<T>(path: string, body?: unknown): Promise<T> {
+async function api<T>(path: string, body?: unknown, timeoutMs = API_TIMEOUT): Promise<T> {
   const response = await fetch(path, {
     ...(body === undefined
       ? {}
       : { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }),
-    signal: AbortSignal.timeout(API_TIMEOUT),
+    signal: AbortSignal.timeout(timeoutMs),
   });
   if (!response.ok) throw new Error(await response.text());
   return response.json() as Promise<T>;
@@ -733,7 +734,7 @@ async function runBot(id: string): Promise<void> {
   botEntries.delete(id);
   updateBotUi();
   try {
-    const result = await api<BotEntry>("/api/solve", solveBody(source, positions, target, id));
+    const result = await api<BotEntry>("/api/solve", solveBody(source, positions, target, id), BOT_API_TIMEOUT);
     if (key !== activeBoardKey) return;
     botEntries.set(id, result);
   } catch (error) {

@@ -38,7 +38,7 @@ interface Step {
 }
 
 const VISION_ROBOTS: readonly RobotColor[] = ["black", "red", "green", "yellow", "blue"];
-const BOT_TIMEOUT_MS = 15_000;
+const BOT_TIMEOUT_MS = 60_000;
 
 interface LoadedBots {
   infos: BotInfo[];
